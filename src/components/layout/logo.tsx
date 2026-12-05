@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { APP_HOME_PATH } from "@/lib/constants/features";
 import {
   APP_NAME,
   LOGO_MARK,
@@ -18,7 +19,7 @@ type LogoProps = {
 };
 
 export function Logo({
-  href = "/dashboard",
+  href = APP_HOME_PATH,
   compact = false,
   inverted = false,
   className,

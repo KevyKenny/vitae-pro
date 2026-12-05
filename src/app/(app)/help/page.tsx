@@ -15,6 +15,7 @@ import { SectionCard } from "@/components/shared/section-card";
 import { KeyboardShortcut } from "@/components/shared/responsive-container";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/empty-state";
+import { COVER_LETTERS_ENABLED } from "@/lib/constants/features";
 
 const GUIDES = [
   {
@@ -23,12 +24,16 @@ const GUIDES = [
     href: "/templates",
     icon: FileText,
   },
-  {
-    title: "Write a cover letter",
-    description: "Paste a job description and generate a tailored draft.",
-    href: "/cover-letter",
-    icon: Mail,
-  },
+  ...(COVER_LETTERS_ENABLED
+    ? [
+        {
+          title: "Write a cover letter",
+          description: "Paste a job description and generate a tailored draft.",
+          href: "/cover-letter",
+          icon: Mail,
+        },
+      ]
+    : []),
   {
     title: "Browse templates",
     description: "Customize colors live.",
@@ -36,9 +41,9 @@ const GUIDES = [
     icon: LayoutTemplate,
   },
   {
-    title: "Tune AI preferences",
-    description: "Set tone, assistance level, and career focus.",
-    href: "/settings/ai",
+    title: "Account settings",
+    description: "Update your profile, appearance, and security.",
+    href: "/settings",
     icon: Sparkles,
   },
 ];
@@ -102,10 +107,10 @@ export default function HelpPage() {
         <EmptyState
           icon={BookOpen}
           title="Need more help?"
-          description="Support chat arrives with backend integration. For now, explore settings and the AI preferences to personalize coaching."
+          description="Support chat arrives with backend integration. For now, explore settings to keep your account up to date."
           guidance="Tip: open Demo mode with ?demo=1 to showcase a filled workspace."
-          actionLabel="Open AI preferences"
-          actionHref="/settings/ai"
+          actionLabel="Open settings"
+          actionHref="/settings"
         />
       </div>
     </PageContainer>

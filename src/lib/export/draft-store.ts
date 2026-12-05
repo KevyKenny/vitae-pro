@@ -57,6 +57,10 @@ async function insertDraft(
   return token;
 }
 
+/**
+ * Read a draft without consuming it. Tokens stay valid until TTL so React
+ * Strict Mode remounts / PDF retries can fetch the same draft more than once.
+ */
 async function readDraft<T extends "cv" | "cover-letter">(
   token: string,
   userId: string,
@@ -76,7 +80,6 @@ async function readDraft<T extends "cv" | "cover-letter">(
         await supabase.from("export_drafts").delete().eq("token", token);
         return null;
       }
-      await supabase.from("export_drafts").delete().eq("token", token);
       return data.payload as T extends "cv" ? CvDocument : CoverLetterDocument;
     }
   } catch {
@@ -86,7 +89,10 @@ async function readDraft<T extends "cv" | "cover-letter">(
   purgeMemoryExpired();
   const entry = memoryDrafts.get(token);
   if (!entry || entry.type !== type || entry.userId !== userId) return null;
-  memoryDrafts.delete(token);
+  if (entry.expiresAt <= Date.now()) {
+    memoryDrafts.delete(token);
+    return null;
+  }
   return entry.document as T extends "cv" ? CvDocument : CoverLetterDocument;
 }
 

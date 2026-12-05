@@ -1,5 +1,6 @@
 export { CoverLetterLayout } from "./cover-letter-layout";
 export { CoverLetterToolbar } from "./cover-letter-toolbar";
+export { CoverLetterWorkspace } from "./cover-letter-workspace";
 export { JobInformationForm } from "./job-information-form";
 export { JobAnalysisCard } from "./job-analysis-card";
 export { CandidateProfileCard } from "./candidate-profile-card";

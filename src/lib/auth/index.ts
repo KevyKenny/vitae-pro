@@ -1,5 +1,6 @@
 export { authErrorMessage } from "@/lib/auth/errors";
 export { calculateProfileCompletion } from "@/lib/auth/profile-completion";
+export { getAuthRedirectOrigin } from "@/lib/auth/redirect-origin";
 export {
   getSiteUrl,
   profileDisplayName,

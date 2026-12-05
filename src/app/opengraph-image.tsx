@@ -59,7 +59,7 @@ export default function OpenGraphImage() {
               letterSpacing: "-0.03em",
             }}
           >
-            AI CV & cover letter builder
+            AI CV builder
           </div>
           <div style={{ fontSize: 28, lineHeight: 1.35, color: "#4A524C", maxWidth: 780 }}>
             {SITE_TAGLINE}
@@ -75,7 +75,7 @@ export default function OpenGraphImage() {
             color: "#5A635C",
           }}
         >
-          <span>Templates · AI coaching · Cover letters</span>
+          <span>Templates · AI coaching · Professional CVs</span>
           <span style={{ color: "#1F4D3D", fontWeight: 600 }}>vitatepro.app</span>
         </div>
       </div>

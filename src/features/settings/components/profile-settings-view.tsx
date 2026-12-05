@@ -4,12 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { ImageOff } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { SectionCard } from "@/components/shared/section-card";
-import { EmptyState } from "@/components/shared/empty-state";
 import { ProfileHeader } from "@/features/settings/components/profile-header";
 import { SettingsPageHeader } from "@/features/settings/components/settings-page-header";
 import { SelectSetting } from "@/features/settings/components/select-setting";
@@ -279,34 +277,12 @@ export function ProfileSettingsView() {
         onSave={() => formRef.current?.requestSubmit()}
       />
 
-      {!profile?.photo_url ? (
-        <EmptyState
-          icon={ImageOff}
-          title="No profile image"
-          description="Photo storage ships in a later phase. Your avatar URL field is ready on the profile."
-          actionLabel="Upload photo"
-          onAction={() =>
-            toast.message("Photo upload coming soon", {
-              description:
-                "Supabase Storage will handle avatars in a dedicated phase.",
-            })
-          }
-          className="py-10"
-        />
-      ) : null}
-
       <ProfileHeader
         profile={headerProfile}
         onEdit={() =>
           document.getElementById("firstName")?.scrollIntoView({
             behavior: "smooth",
             block: "center",
-          })
-        }
-        onChangePhoto={() =>
-          toast.message("Photo upload coming soon", {
-            description:
-              "Supabase Storage will handle avatars in a dedicated phase.",
           })
         }
       />

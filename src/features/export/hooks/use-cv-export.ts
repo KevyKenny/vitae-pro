@@ -13,70 +13,31 @@ function downloadBlob(blob: Blob, filename: string) {
   const anchor = document.createElement("a");
   anchor.href = url;
   anchor.download = filename;
+  document.body.appendChild(anchor);
   anchor.click();
+  anchor.remove();
   URL.revokeObjectURL(url);
-}
-
-async function createPrintDraftToken(
-  cvId: string,
-  document: CvDocument,
-  pageSize: "a4" | "letter",
-): Promise<string | null> {
-  const response = await fetch("/api/export/cv/draft", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ cvId, document, pageSize }),
-  });
-  if (!response.ok) return null;
-  const payload = (await response.json()) as { token: string };
-  return payload.token;
 }
 
 export function useCvExport() {
   const [status, setStatus] = useState<ExportStatus>("idle");
 
-  const openPrintUrl = useCallback((url: string) => {
-    window.open(url, "_blank", "noopener,noreferrer");
-  }, []);
-
-  const printCv = useCallback(
+  const downloadCvPdf = useCallback(
     async (
       cvId: string,
       document?: CvDocument,
       pageSize: "a4" | "letter" = "a4",
-    ) => {
-      if (document) {
-        const token = await createPrintDraftToken(cvId, document, pageSize);
-        if (token) {
-          openPrintUrl(
-            `/cvs/${cvId}/print?print=1&draftToken=${encodeURIComponent(token)}&pageSize=${pageSize}`,
-          );
-          return;
-        }
-      }
-      openPrintUrl(`/cvs/${cvId}/print?print=1&pageSize=${pageSize}`);
-    },
-    [openPrintUrl],
-  );
-
-  const downloadCvPdf = useCallback(
-    async (cvId: string, document?: CvDocument, pageSize: "a4" | "letter" = "a4") => {
+    ): Promise<boolean> => {
       if (document) {
         const validation = validateCvExport(document);
         if (!validation.canExport) {
           toast.error(validation.blockers[0]);
-          return;
+          return false;
         }
 
         for (const warning of validation.warnings) {
           toast.warning(warning);
         }
-
-        if (validation.readyMessage) {
-          toast.message(validation.readyMessage);
-        }
-      } else {
-        toast.message("Preparing your CV…");
       }
 
       setStatus("preparing");
@@ -98,19 +59,17 @@ export function useCvExport() {
             message?: string;
             error?: string;
           } | null;
-
-          if (payload?.error === "pdf_unavailable") {
-            toast.message("Opening print view", {
-              description: payload.message,
-            });
-            await printCv(cvId, document, pageSize);
-            return;
-          }
-
-          throw new Error(payload?.message ?? "Export failed.");
+          throw new Error(
+            payload?.message ??
+              "Could not generate your CV PDF. Please try again.",
+          );
         }
 
         const blob = await response.blob();
+        if (!blob.size || blob.type.includes("json")) {
+          throw new Error("Could not generate your CV PDF. Please try again.");
+        }
+
         const disposition = response.headers.get("Content-Disposition");
         const filename =
           disposition?.match(/filename="(.+?)"/)?.[1] ??
@@ -118,18 +77,19 @@ export function useCvExport() {
         downloadBlob(blob, filename);
         setStatus("done");
         toast.success("Download complete");
+        return true;
       } catch (error) {
         setStatus("error");
         toast.error(
           error instanceof Error ? error.message : "Could not download your CV.",
         );
-        await printCv(cvId, document, pageSize);
+        return false;
       } finally {
         window.setTimeout(() => setStatus("idle"), 1200);
       }
     },
-    [printCv],
+    [],
   );
 
-  return { status, downloadCvPdf, printCv };
+  return { status, downloadCvPdf };
 }

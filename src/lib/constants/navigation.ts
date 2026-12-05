@@ -8,6 +8,11 @@ import {
   HelpCircle,
   type LucideIcon,
 } from "lucide-react";
+import {
+  AI_ASSISTANT_ENABLED,
+  COVER_LETTERS_ENABLED,
+  DASHBOARD_ENABLED,
+} from "@/lib/constants/features";
 
 export type NavItem = {
   label: string;
@@ -16,11 +21,17 @@ export type NavItem = {
 };
 
 export const PRIMARY_NAV: NavItem[] = [
-  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+  ...(DASHBOARD_ENABLED
+    ? ([{ label: "Dashboard", href: "/dashboard", icon: LayoutDashboard }] as NavItem[])
+    : []),
   { label: "My CVs", href: "/cvs", icon: FileText },
   { label: "Templates", href: "/templates", icon: LayoutTemplate },
-  { label: "Cover Letters", href: "/cover-letters", icon: Mail },
-  { label: "AI Assistant", href: "/ai-assistant", icon: Sparkles },
+  ...(COVER_LETTERS_ENABLED
+    ? ([{ label: "Cover Letters", href: "/cover-letters", icon: Mail }] as NavItem[])
+    : []),
+  ...(AI_ASSISTANT_ENABLED
+    ? ([{ label: "AI Assistant", href: "/ai-assistant", icon: Sparkles }] as NavItem[])
+    : []),
 ];
 
 export const ACCOUNT_NAV: NavItem[] = [

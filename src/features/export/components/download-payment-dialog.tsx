@@ -69,8 +69,10 @@ export function DownloadPaymentDialog({
             onClick={onConfirm}
           >
             {busy
-              ? "Preparing download…"
-              : `Pay ${CV_STARTER_PRICE_LABEL} & download`}
+              ? status === "generating"
+                ? "Generating PDF…"
+                : "Preparing download…"
+              : "Download"}
           </Button>
           <Button
             type="button"

@@ -10,6 +10,7 @@ import { AnimatedNumber } from "@/components/shared/animated-number";
 import { useProfile } from "@/features/auth/hooks/use-auth";
 import { useCreateCv } from "@/features/cv-editor/hooks/use-create-cv";
 import { listUserCvs, type CvListItem } from "@/lib/cvs";
+import { COVER_LETTERS_ENABLED } from "@/lib/constants/features";
 import { mockMotivationalMessages } from "@/mocks";
 
 function greetingForHour(hour: number) {
@@ -39,7 +40,7 @@ function heroCopy(latest: CvListItem | null): {
       subline:
         "Start with your experience, education, or skills. VitatePro will help you turn your information into a professional CV.",
       primaryLabel: "Create my CV",
-      primaryHref: "/cvs/new",
+      primaryHref: "/create-cv",
       primaryAction: "create",
     };
   }
@@ -154,17 +155,19 @@ export function WelcomeHero() {
                 Create another CV
               </Button>
             ) : null}
-            <Button
-              asChild
-              variant="secondary"
-              shape="soft"
-              className="w-full sm:w-auto"
-            >
-              <Link href="/cover-letter">
-                <Mail className="size-4" />
-                Generate Cover Letter
-              </Link>
-            </Button>
+            {COVER_LETTERS_ENABLED ? (
+              <Button
+                asChild
+                variant="secondary"
+                shape="soft"
+                className="w-full sm:w-auto"
+              >
+                <Link href="/cover-letters">
+                  <Mail className="size-4" />
+                  Generate Cover Letter
+                </Link>
+              </Button>
+            ) : null}
           </div>
         </div>
 

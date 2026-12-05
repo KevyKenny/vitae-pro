@@ -35,7 +35,7 @@ export function CustomizeStudio() {
             <ArrowLeft className="size-4" />
           </Link>
         </Button>
-        <Logo compact href="/dashboard" className="hidden sm:inline-flex" />
+        <Logo compact href="/cvs" className="hidden sm:inline-flex" />
         <div className="min-w-0 flex-1">
           <p className="text-[0.68rem] font-bold tracking-[0.04em] text-ink-faint uppercase">
             Customization Studio

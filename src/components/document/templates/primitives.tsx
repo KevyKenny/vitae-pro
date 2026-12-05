@@ -7,6 +7,10 @@ import {
   MapPin,
   Globe,
   Car,
+  Calendar,
+  UserRound,
+  Flag,
+  Heart,
 } from "lucide-react";
 import type { CvDocument, PersonalInfo } from "@/features/cv-editor/types";
 import {
@@ -36,10 +40,11 @@ export type PersonalContactItem = {
   platform?: DocumentLinkPlatform;
 };
 
+/** Brand mark — filled so it matches Lucide stroke weight at the same box size. */
 function GithubContactIcon() {
   return (
     <svg
-      className="tpl-sidebar-icon"
+      className="tpl-sidebar-icon tpl-brand-icon"
       viewBox="0 0 24 24"
       fill="currentColor"
       aria-hidden
@@ -52,7 +57,7 @@ function GithubContactIcon() {
 function LinkedinContactIcon() {
   return (
     <svg
-      className="tpl-sidebar-icon"
+      className="tpl-sidebar-icon tpl-brand-icon"
       viewBox="0 0 24 24"
       fill="currentColor"
       aria-hidden
@@ -60,6 +65,52 @@ function LinkedinContactIcon() {
       <path d="M5.3 7.3A2.3 2.3 0 1 0 5.3 2.7a2.3 2.3 0 0 0 0 4.6ZM3.3 21.3h4V9h-4v12.3ZM9.7 9h3.8v1.7h.1c.5-1 1.8-2.1 3.7-2.1 4 0 4.7 2.6 4.7 6v6.7h-4v-6c0-1.4 0-3.3-2-3.3s-2.3 1.6-2.3 3.2v6.1h-4V9Z" />
     </svg>
   );
+}
+
+function iconForPlatform(platform?: DocumentLinkPlatform): ReactNode | null {
+  if (platform === "github") return <GithubContactIcon />;
+  if (platform === "linkedin") return <LinkedinContactIcon />;
+  if (
+    platform === "website" ||
+    platform === "portfolio" ||
+    platform === "gitlab" ||
+    platform === "dribbble" ||
+    platform === "behance"
+  ) {
+    return <Globe className="tpl-sidebar-icon" aria-hidden />;
+  }
+  return null;
+}
+
+function iconForCustomFieldLabel(fieldLabel?: string): ReactNode | null {
+  const key = fieldLabel?.trim().toLowerCase() ?? "";
+  if (!key) return null;
+  if (key.includes("birth") && key.includes("date")) {
+    return <Calendar className="tpl-sidebar-icon" aria-hidden />;
+  }
+  if (key.includes("birth") || key.includes("address") || key.includes("city")) {
+    return <MapPin className="tpl-sidebar-icon" aria-hidden />;
+  }
+  if (key.includes("national")) {
+    return <Flag className="tpl-sidebar-icon" aria-hidden />;
+  }
+  if (key.includes("gender") || key.includes("name")) {
+    return <UserRound className="tpl-sidebar-icon" aria-hidden />;
+  }
+  if (key.includes("civil") || key.includes("marital") || key.includes("status")) {
+    return <Heart className="tpl-sidebar-icon" aria-hidden />;
+  }
+  if (key.includes("github")) return <GithubContactIcon />;
+  if (key.includes("linkedin")) return <LinkedinContactIcon />;
+  if (
+    key.includes("web") ||
+    key.includes("site") ||
+    key.includes("portfolio") ||
+    key.includes("link")
+  ) {
+    return <Globe className="tpl-sidebar-icon" aria-hidden />;
+  }
+  return null;
 }
 
 export function buildPersonalContactItems(
@@ -121,7 +172,8 @@ export function buildPersonalContactItems(
       kind: "web",
       label: link.label,
       href: link.href ?? undefined,
-      platform: "website",
+      // Prefer detected brand (e.g. GitHub) over a generic website label.
+      platform: link.platform ?? "website",
     });
   }
 
@@ -177,6 +229,9 @@ export function buildPersonalContactItems(
 }
 
 function iconForContactItem(item: PersonalContactItem): ReactNode {
+  const platformIcon = iconForPlatform(item.platform);
+  if (platformIcon) return platformIcon;
+
   switch (item.kind) {
     case "email":
       return <Mail className="tpl-sidebar-icon" aria-hidden />;
@@ -187,22 +242,24 @@ function iconForContactItem(item: PersonalContactItem): ReactNode {
     case "licence":
       return <Car className="tpl-sidebar-icon" aria-hidden />;
     case "web":
-      if (item.platform === "github") {
-        return <GithubContactIcon />;
-      }
-      if (item.platform === "linkedin") {
-        return <LinkedinContactIcon />;
-      }
       return <Globe className="tpl-sidebar-icon" aria-hidden />;
+    case "custom": {
+      const fromLabel = iconForCustomFieldLabel(item.fieldLabel);
+      if (fromLabel) return fromLabel;
+      if (item.href) return <Globe className="tpl-sidebar-icon" aria-hidden />;
+      return <UserRound className="tpl-sidebar-icon" aria-hidden />;
+    }
     default:
-      return null;
+      return <UserRound className="tpl-sidebar-icon" aria-hidden />;
   }
 }
 
 export function buildContactIconItems(personal: PersonalInfo): ContactIconItem[] {
   return buildPersonalContactItems(personal).map((item) => ({
     icon: iconForContactItem(item),
-    label: item.fieldLabel ? `${item.fieldLabel}: ${item.label}` : item.label,
+    // Icons already identify the row (GitHub, LinkedIn, mail, etc.) — skip
+    // redundant field labels like "Github: …".
+    label: item.label,
     href: item.href,
   }));
 }
@@ -403,6 +460,33 @@ export function DocTagGrid({ items, className }: { items: string[]; className?: 
       ))}
     </div>
   );
+}
+
+/** Two-up skills / qualities row used by Compact, Classic, Formal, Timeline. */
+export function DocTwoColGrid({
+  cells,
+  variant,
+  className,
+}: {
+  cells: string[];
+  variant: "skill" | "quality";
+  className?: string;
+}) {
+  return (
+    <div className={cn("tpl-tl-grid", `tpl-tl-grid--${variant}`, className)}>
+      {cells.map((cell) => (
+        <span key={cell} className="tpl-tl-grid-cell">
+          {cell}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+export function chunkItems<T>(items: T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
+  return out;
 }
 
 export function DocLabelValueList({

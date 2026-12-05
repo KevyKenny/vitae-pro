@@ -5,11 +5,8 @@ import {
   ArrowLeft,
   Download,
   Eye,
-  LayoutTemplate,
   MoreHorizontal,
-  Printer,
   Redo2,
-  Settings,
   Undo2,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -57,10 +54,9 @@ export function CoverLetterToolbar({
     saveStatus,
     retrySave,
     setPreviewOpen,
-    setTemplatesOpen,
     setApplicationStatus,
   } = useCoverLetter();
-  const { downloadCoverLetterPdf, printCoverLetter, status: exportStatus } =
+  const { downloadCoverLetterPdf, status: exportStatus } =
     useCoverLetterExport();
 
   function handlePreview() {
@@ -84,7 +80,7 @@ export function CoverLetterToolbar({
               <ArrowLeft className="size-4" />
             </Link>
           </Button>
-          <Logo compact href="/dashboard" className="hidden shrink-0 sm:inline-flex" />
+          <Logo compact href="/cvs" className="hidden shrink-0 sm:inline-flex" />
           <div className="min-w-0 flex-1">
             <p className="hidden text-[0.68rem] font-bold tracking-[0.04em] text-ink-faint uppercase sm:block">
               Cover Letter Builder
@@ -150,7 +146,7 @@ export function CoverLetterToolbar({
             variant="outline"
             size="icon-sm"
             shape="soft"
-            className="xl:hidden"
+            className="lg:hidden"
             aria-label="Preview"
             onClick={handlePreview}
           >
@@ -159,38 +155,6 @@ export function CoverLetterToolbar({
           <Button
             type="button"
             variant="outline"
-            size="icon-sm"
-            shape="soft"
-            className="sm:hidden"
-            aria-label="Templates"
-            onClick={() => setTemplatesOpen(true)}
-          >
-            <LayoutTemplate className="size-4" />
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            shape="soft"
-            className="hidden rounded-[8px] sm:inline-flex"
-            onClick={() => setTemplatesOpen(true)}
-          >
-            <LayoutTemplate className="size-3.5" />
-            Template
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            shape="soft"
-            className="hidden rounded-[8px] sm:inline-flex"
-            onClick={() => printCoverLetter(document.id, document)}
-          >
-            <Printer className="size-3.5" />
-            Print
-          </Button>
-          <Button
-            type="button"
             size="sm"
             shape="soft"
             className="hidden rounded-[8px] sm:inline-flex"
@@ -261,17 +225,6 @@ export function CoverLetterToolbar({
                 onClick={() => void downloadCoverLetterPdf(document.id, document)}
               >
                 <Download className="size-4" /> Download
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                className="sm:hidden"
-                onClick={() => printCoverLetter(document.id, document)}
-              >
-                <Printer className="size-4" /> Print
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => toast.message("Letter settings (UI only)")}
-              >
-                <Settings className="size-4" /> Settings
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

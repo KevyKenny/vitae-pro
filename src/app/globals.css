@@ -81,6 +81,14 @@
   --input: var(--line-strong);
   --ring: var(--emerald-bright);
   --radius: var(--radius-s);
+
+  /* Local stacks — avoid next/font/google (requires fonts.gstatic.com at compile time) */
+  --font-inter: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-fraunces: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-ibm-plex-mono: "IBM Plex Mono", "Cascadia Mono", ui-monospace, monospace;
+  --font-roboto: "Roboto", "Segoe UI", system-ui, sans-serif;
+  --font-montserrat: "Montserrat", "Segoe UI", system-ui, sans-serif;
+  --font-poppins: "Poppins", "Segoe UI", system-ui, sans-serif;
 }
 
 .dark {

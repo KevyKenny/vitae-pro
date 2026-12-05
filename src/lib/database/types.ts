@@ -714,6 +714,28 @@ export type Database = {
         Update: Partial<Database["public"]["Tables"]["export_drafts"]["Insert"]>;
         Relationships: [];
       };
+      cv_shares: {
+        Row: {
+          id: string;
+          cv_id: string;
+          token: string;
+          is_enabled: boolean;
+          created_at: string;
+          updated_at: string;
+          revoked_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          cv_id: string;
+          token: string;
+          is_enabled?: boolean;
+          created_at?: string;
+          updated_at?: string;
+          revoked_at?: string | null;
+        };
+        Update: Partial<Database["public"]["Tables"]["cv_shares"]["Insert"]>;
+        Relationships: [];
+      };
       user_template_customizations: {
         Row: {
           id: string;

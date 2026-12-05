@@ -167,7 +167,7 @@ export function CustomizeProvider({
       const target = cvs.find((cv) => cv.isDefault) ?? cvs[0];
 
       if (!target) {
-        router.push(`/cvs?template=${template.id}`);
+        router.push(`/create-cv?template=${template.id}`);
         return;
       }
 

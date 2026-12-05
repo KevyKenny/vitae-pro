@@ -55,43 +55,6 @@ export const tpl2Definition: TemplateDefinition = {
       ),
     });
 
-    if (personalItems.length > 0) {
-      pushBlock(state, {
-        id: nextId(state, "form-personal-title"),
-        kind: "section-title",
-        region: "main",
-        keepWithNext: true,
-        render: () => (
-          <h2 className="tpl-2-heading">Personal details</h2>
-        ),
-      });
-      personalItems.forEach((item, index) => {
-        pushBlock(state, {
-          id: nextId(state, `form-personal-${index}`),
-          kind: "paragraph",
-          region: "main",
-          keepWithNext: index < personalItems.length - 1 || Boolean(summary),
-          render: () => <DocLabelValueList items={[item]} />,
-        });
-      });
-    }
-
-    if (summary) {
-      pushBlock(state, {
-        id: nextId(state, "form-summary-title"),
-        kind: "section-title",
-        region: "main",
-        keepWithNext: true,
-        render: () => <h2 className="tpl-2-heading">Summary</h2>,
-      });
-      pushBlock(state, {
-        id: nextId(state, "form-summary"),
-        kind: "paragraph",
-        region: "main",
-        render: () => <p className="tpl-2-summary">{summary}</p>,
-      });
-    }
-
     return [
       ...state.blocks,
       ...buildTimelineBlocks(document, {
@@ -100,7 +63,48 @@ export const tpl2Definition: TemplateDefinition = {
         skillsAsGrid: true,
         undatedFullWidth: true,
         datedProjects: true,
+        sectionRenderers: {
+          personal: (flow) => {
+            if (personalItems.length === 0) return;
+            pushBlock(flow, {
+              id: nextId(flow, "form-personal-title"),
+              kind: "section-title",
+              region: "main",
+              keepWithNext: true,
+              render: () => (
+                <h2 className="tpl-2-heading">Personal details</h2>
+              ),
+            });
+            personalItems.forEach((item, index) => {
+              pushBlock(flow, {
+                id: nextId(flow, `form-personal-${index}`),
+                kind: "paragraph",
+                region: "main",
+                keepWithNext: index < personalItems.length - 1,
+                render: () => <DocLabelValueList items={[item]} />,
+              });
+            });
+          },
+          summary: (flow) => {
+            if (!summary) return;
+            pushBlock(flow, {
+              id: nextId(flow, "form-summary-title"),
+              kind: "section-title",
+              region: "main",
+              keepWithNext: true,
+              render: () => <h2 className="tpl-2-heading">Summary</h2>,
+            });
+            pushBlock(flow, {
+              id: nextId(flow, "form-summary"),
+              kind: "paragraph",
+              region: "main",
+              render: () => <p className="tpl-2-summary">{summary}</p>,
+            });
+          },
+        },
         sectionOrder: [
+          "personal",
+          "summary",
           "education",
           "experience",
           "skills",

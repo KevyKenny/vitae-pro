@@ -3,9 +3,7 @@ import type {
   AppearancePreferences,
   BillingState,
   CvPreferences,
-  LoginEvent,
   NotificationPreferences,
-  SecuritySession,
   SettingsProfile,
   SubscriptionPlan,
 } from "@/features/settings/types";
@@ -70,54 +68,6 @@ export const mockNotificationPreferences: NotificationPreferences = {
   tips: true,
 };
 
-export const mockSecuritySessions: SecuritySession[] = [
-  {
-    id: "sess_1",
-    device: "Chrome · Windows",
-    location: "London, UK",
-    lastActive: "2026-08-05T22:10:00.000Z",
-    current: true,
-  },
-  {
-    id: "sess_2",
-    device: "Safari · iPhone",
-    location: "London, UK",
-    lastActive: "2026-08-04T08:22:00.000Z",
-    current: false,
-  },
-  {
-    id: "sess_3",
-    device: "Edge · Windows",
-    location: "Berlin, DE",
-    lastActive: "2026-07-28T14:05:00.000Z",
-    current: false,
-  },
-];
-
-export const mockLoginHistory: LoginEvent[] = [
-  {
-    id: "login_1",
-    at: "2026-08-05T21:58:00.000Z",
-    device: "Chrome · Windows",
-    location: "London, UK",
-    status: "success",
-  },
-  {
-    id: "login_2",
-    at: "2026-08-04T08:20:00.000Z",
-    device: "Safari · iPhone",
-    location: "London, UK",
-    status: "success",
-  },
-  {
-    id: "login_3",
-    at: "2026-08-01T11:12:00.000Z",
-    device: "Unknown · Firefox",
-    location: "Lagos, NG",
-    status: "failed",
-  },
-];
-
 export const subscriptionPlans: SubscriptionPlan[] = [
   {
     id: "free",
@@ -138,7 +88,6 @@ export const subscriptionPlans: SubscriptionPlan[] = [
     features: [
       "Unlimited CVs",
       "500 AI generations / month",
-      "Cover letter builder",
       "Premium templates",
       "Priority export",
     ],

@@ -1,8 +1,10 @@
 export { coverLetterErrorMessage } from "@/lib/cover-letters/errors";
 export {
+  buildCandidateFromCv,
   buildCandidateFromProfile,
   buildDefaultTitle,
   buildEmptyBodyFromCandidate,
+  buildHeaderMetaFromCv,
   emptyCoverLetterScore,
   letterTemplateLabel,
   newEmptyCoverLetterDocument,

@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Loader2, Mail } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -19,9 +20,11 @@ import {
   type ForgotPasswordValues,
 } from "@/features/auth/schemas/auth";
 import { authErrorMessage } from "@/lib/auth/errors";
+import { getAuthRedirectOrigin } from "@/lib/auth/redirect-origin";
 import { createClient } from "@/lib/supabase/client";
 
-export default function ForgotPasswordPage() {
+function ForgotPasswordForm() {
+  const searchParams = useSearchParams();
   const [sentTo, setSentTo] = useState<string | null>(null);
 
   const form = useForm<ForgotPasswordValues>({
@@ -36,13 +39,22 @@ export default function ForgotPasswordPage() {
     formState: { errors, isSubmitting },
   } = form;
 
+  useEffect(() => {
+    if (searchParams.get("error") !== "reset_link_invalid") return;
+    const message =
+      searchParams.get("message")?.replace(/\+/g, " ") ||
+      "That reset link is invalid or has expired. Request a new one below.";
+    toast.error("Reset link expired", { description: message });
+  }, [searchParams]);
+
   async function onSubmit(values: ForgotPasswordValues) {
     try {
       const supabase = createClient();
+      const origin = getAuthRedirectOrigin(window.location.origin);
       const { error } = await supabase.auth.resetPasswordForEmail(
         values.email.trim(),
         {
-          redirectTo: `${window.location.origin}/auth/callback?type=recovery&next=/auth/reset-password`,
+          redirectTo: `${origin}/auth/callback?type=recovery&next=/auth/reset-password`,
         },
       );
       if (error) throw error;
@@ -145,5 +157,21 @@ export default function ForgotPasswordPage() {
         </Button>
       </form>
     </AuthCard>
+  );
+}
+
+export default function ForgotPasswordPage() {
+  return (
+    <Suspense
+      fallback={
+        <AuthCard title="Reset your password" subtitle="Loading…">
+          <div className="flex justify-center py-10">
+            <Loader2 className="size-6 animate-spin text-emerald" />
+          </div>
+        </AuthCard>
+      }
+    >
+      <ForgotPasswordForm />
+    </Suspense>
   );
 }

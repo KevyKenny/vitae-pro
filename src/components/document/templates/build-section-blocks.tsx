@@ -5,14 +5,22 @@ import {
   ExperienceEntryDocument,
   experienceBulletLines,
 } from "@/features/cv-editor/components/experience/experience-preview";
-import type { CvDocument, CvSectionType, EducationEntry } from "@/features/cv-editor/types";
+import type {
+  CvDocument,
+  CvSectionMeta,
+  CvSectionType,
+  EducationEntry,
+} from "@/features/cv-editor/types";
 import {
   createBlockBuilder,
   nextId,
+  orderSectionsByDocument,
   pushBlock,
   sectionTitle,
   sectionVisible,
+  softSkillItems,
   splitHtmlBlocks,
+  technicalSkillNames,
   SECTION_LABELS,
   type BlockBuilderState,
 } from "@/components/document/templates/block-builder-utils";
@@ -23,7 +31,11 @@ import {
   parseEducationDateParts,
 } from "@/lib/cvs/education-dates";
 import { groupedSkills } from "@/features/cv-editor/constants/skills";
-import { DocSectionHeading } from "@/components/document/templates/primitives";
+import {
+  chunkItems,
+  DocSectionHeading,
+  DocTwoColGrid,
+} from "@/components/document/templates/primitives";
 import {
   DocAchievementBullet,
   DocCertificateRow,
@@ -73,7 +85,12 @@ export type SectionBlockOptions = {
   includeCertifications?: boolean;
   includeProjects?: boolean;
   includeLanguages?: boolean;
-  sectionOrder?: CvSectionType[];
+  /**
+   * Sections this template renders in the main column. Their order follows the
+   * editor's section rail; this list only breaks ties. `"qualities"` is a
+   * derived soft-skills block that follows Skills.
+   */
+  sectionOrder?: Array<CvSectionType | "qualities">;
   /**
    * Two-up subject/grade rows, strongest first. Used by Professional to keep
    * O-Level / A-Level lists from stretching the document.
@@ -81,9 +98,14 @@ export type SectionBlockOptions = {
   compactSubjects?: boolean;
   /** Title + optional date/description rows instead of numbered projects. */
   projectsAsEntries?: boolean;
+  /**
+   * Render technical skills as a spaced two-column grid (Classic Qualities
+   * rhythm) instead of comma / bullet lists.
+   */
+  skillsAsGrid?: boolean;
 };
 
-const DEFAULT_ORDER: CvSectionType[] = [
+const DEFAULT_ORDER: Array<CvSectionType | "qualities"> = [
   "summary",
   "experience",
   "education",
@@ -270,9 +292,16 @@ export function appendMainSectionBlocks(
   const openResume = options.entryStyle === "open-resume";
   const preferLabels = options.preferTemplateLabels;
   const compactSubjects = Boolean(options.compactSubjects);
+  const skillsAsGrid = Boolean(options.skillsAsGrid);
 
-  for (const type of order) {
-    switch (type) {
+  for (const slot of orderSectionsByDocument(document, order, {
+    follows: { qualities: "skills" },
+  })) {
+    if (slot.kind === "custom") {
+      appendCustomSectionBlocks(state, slot.section, region, headingVariant);
+      continue;
+    }
+    switch (slot.type) {
       case "summary":
         if (sectionVisible(document, "summary") && document.summary) {
           addSectionTitle(
@@ -401,6 +430,32 @@ export function appendMainSectionBlocks(
           sectionVisible(document, "skills") &&
           document.skills.length > 0
         ) {
+          if (skillsAsGrid) {
+            const technical = technicalSkillNames(document);
+            if (technical.length > 0) {
+              addSectionTitle(
+                state,
+                document,
+                "skills",
+                options.skillsLabel ?? SECTION_LABELS.skills,
+                region,
+                headingVariant,
+                preferLabels,
+              );
+              chunkItems(technical, 2).forEach((pair, index) => {
+                pushBlock(state, {
+                  id: nextId(state, `skills-grid-${index}`),
+                  kind: "skills-group",
+                  region,
+                  render: () => (
+                    <DocTwoColGrid cells={pair} variant="skill" />
+                  ),
+                });
+              });
+            }
+            break;
+          }
+
           const groups = groupedSkills(document);
           if (groups.length > 0) {
             addSectionTitle(
@@ -438,6 +493,36 @@ export function appendMainSectionBlocks(
           }
         }
         break;
+
+      case "qualities": {
+        if (
+          options.includeSkills === false ||
+          !sectionVisible(document, "skills")
+        ) {
+          break;
+        }
+        const qualities = softSkillItems(document);
+        if (qualities.length === 0) break;
+        pushBlock(state, {
+          id: nextId(state, "section-qualities"),
+          kind: "section-title",
+          region,
+          orphanGuard: true,
+          keepWithNext: true,
+          render: () => (
+            <DocSectionHeading title="Qualities" variant={headingVariant} />
+          ),
+        });
+        chunkItems(qualities, 2).forEach((pair, index) => {
+          pushBlock(state, {
+            id: nextId(state, `qualities-grid-${index}`),
+            kind: "skills-group",
+            region,
+            render: () => <DocTwoColGrid cells={pair} variant="quality" />,
+          });
+        });
+        break;
+      }
 
       case "projects":
         if (
@@ -698,42 +783,44 @@ export function appendMainSectionBlocks(
     }
   }
 
-  for (const section of document.sections.filter(
-    (s) =>
-      s.type === "custom" &&
-      s.visible &&
-      s.content?.trim() &&
-      !isBlankHtml(s.content),
-  )) {
+  void ctx;
+}
+
+function appendCustomSectionBlocks(
+  state: BlockBuilderState,
+  section: CvSectionMeta,
+  region: BlockRegion,
+  headingVariant: SectionBlockOptions["sectionHeadingVariant"],
+) {
+  if (!section.visible || !section.content?.trim() || isBlankHtml(section.content)) {
+    return;
+  }
+  pushBlock(state, {
+    id: nextId(state, `section-custom-${section.id}`),
+    kind: "section-title",
+    region,
+    orphanGuard: true,
+    keepWithNext: true,
+    render: () => (
+      <DocSectionHeading
+        title={section.label || SECTION_LABELS.custom}
+        variant={headingVariant}
+      />
+    ),
+  });
+  splitHtmlBlocks(section.content).forEach((part, index) => {
     pushBlock(state, {
-      id: nextId(state, `section-custom-${section.id}`),
-      kind: "section-title",
+      id: nextId(state, `custom-${section.id}-${index}`),
+      kind: "custom-html",
       region,
-      orphanGuard: true,
-      keepWithNext: true,
       render: () => (
-        <DocSectionHeading
-          title={section.label || SECTION_LABELS.custom}
-          variant={headingVariant}
+        <div
+          className="doc-body prose-cv"
+          dangerouslySetInnerHTML={{ __html: part }}
         />
       ),
     });
-    splitHtmlBlocks(section.content ?? "").forEach((part, index) => {
-      pushBlock(state, {
-        id: nextId(state, `custom-${section.id}-${index}`),
-        kind: "custom-html",
-        region,
-        render: () => (
-          <div
-            className="doc-body prose-cv"
-            dangerouslySetInnerHTML={{ __html: part }}
-          />
-        ),
-      });
-    });
-  }
-
-  void ctx;
+  });
 }
 
 export function buildMainSectionBlocks(

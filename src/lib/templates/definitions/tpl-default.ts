@@ -33,7 +33,7 @@ export const tplDefaultDefinition: TemplateDefinition = {
         skillsLabel: "Technical Skills",
         skillCategoryIds: ["technical", "frameworks", "tools"],
         skillGroupLabel: (group) => {
-          if (group.id === "technical") return "Programming Languages";
+          if (group.id === "technical") return "";
           if (group.id === "frameworks") return "Frameworks";
           if (group.id === "tools") return "Tools";
           return group.label;

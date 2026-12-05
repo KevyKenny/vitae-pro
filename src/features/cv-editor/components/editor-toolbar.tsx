@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import {
   ArrowLeft,
   Download,
@@ -8,13 +9,10 @@ import {
   History,
   MoreVertical,
   Pencil,
-  Redo2,
   Save,
   Settings,
   Share2,
-  Undo2,
 } from "lucide-react";
-import { toast } from "sonner";
 import { Logo } from "@/components/layout/logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,6 +25,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { SaveIndicator } from "@/features/cv-editor/components/save-indicator";
 import { useEditor } from "@/features/cv-editor/context/editor-context";
+import { ShareCvDialog } from "@/features/export/components/share-cv-dialog";
 import { usePaidCvDownload } from "@/features/export/hooks/use-paid-cv-download";
 
 export function EditorToolbar() {
@@ -44,6 +43,7 @@ export function EditorToolbar() {
     status: exportStatus,
     paymentDialog,
   } = usePaidCvDownload();
+  const [shareOpen, setShareOpen] = useState(false);
   const exportBusy =
     exportStatus === "generating" || exportStatus === "preparing";
   const downloadLabel =
@@ -56,7 +56,7 @@ export function EditorToolbar() {
   return (
     <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line bg-surface px-3 sm:gap-3 sm:px-4">
       <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
-        <Logo href="/dashboard" compact className="shrink-0" />
+        <Logo href="/cvs" compact className="shrink-0" />
         <Button
           asChild
           type="button"
@@ -65,7 +65,7 @@ export function EditorToolbar() {
           shape="soft"
           className="shrink-0 text-ink-soft"
         >
-          <Link href="/dashboard" aria-label="Back to dashboard">
+          <Link href="/cvs" aria-label="Back to My CVs">
             <ArrowLeft className="size-4" />
           </Link>
         </Button>
@@ -83,33 +83,6 @@ export function EditorToolbar() {
       </div>
 
       <div className="ml-auto flex items-center gap-1.5">
-        <div className="mr-1 hidden items-center gap-1 md:flex">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            shape="soft"
-            aria-label="Undo"
-            onClick={() =>
-              toast.message("Undo", { description: "Mock history only." })
-            }
-          >
-            <Undo2 className="size-4" />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            shape="soft"
-            aria-label="Redo"
-            onClick={() =>
-              toast.message("Redo", { description: "Mock history only." })
-            }
-          >
-            <Redo2 className="size-4" />
-          </Button>
-        </div>
-
         <Button
           type="button"
           variant="outline"
@@ -184,18 +157,15 @@ export function EditorToolbar() {
               <Download className="size-4" /> {downloadLabel}
             </DropdownMenuItem>
             <DropdownMenuSeparator className="sm:hidden" />
+            <DropdownMenuItem onClick={() => setShareOpen(true)}>
+              <Share2 className="size-4" /> Share
+            </DropdownMenuItem>
             <DropdownMenuItem
               className="hidden sm:flex"
               onClick={() => setVersionsOpen(true)}
             >
               <History className="size-4" /> Version history
             </DropdownMenuItem>
-            <DropdownMenuItem
-              onClick={() => toast.message("Share link ready (mock)")}
-            >
-              <Share2 className="size-4" /> Share
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
               <Link href="/settings">
                 <Settings className="size-4" /> Settings
@@ -216,6 +186,11 @@ export function EditorToolbar() {
         </Button>
       </div>
       {paymentDialog}
+      <ShareCvDialog
+        open={shareOpen}
+        onOpenChange={setShareOpen}
+        cvId={cvId}
+      />
     </header>
   );
 }

@@ -50,7 +50,7 @@ export function BillingSettingsView() {
         </ul>
         <div className="mt-6 flex flex-col gap-2 sm:flex-row">
           <Button asChild shape="soft" className="h-11 rounded-[8px]">
-            <Link href="/cvs/new">Create My CV</Link>
+            <Link href="/create-cv">Create My CV</Link>
           </Button>
           <Button
             type="button"

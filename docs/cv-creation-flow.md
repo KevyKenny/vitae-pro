@@ -5,7 +5,7 @@ Intelligent onboarding and first-time CV creation for VitatePro.
 ## New user journey
 
 ```
-Landing → Sign up → Profile onboarding → /cvs/new (creation chooser)
+Landing → Sign up → Profile onboarding → /create-cv (creation chooser)
   → Guided CV (/cvs/{id}/edit?guided=1) OR full editor
   → Autosave at each step → Template & review → Analyze → Export
 ```
@@ -16,8 +16,8 @@ After profile onboarding, users are routed to **Create your CV** instead of an e
 
 | Method | Route / behavior |
 |--------|------------------|
-| **Create with VitatePro** (recommended) | `/cvs/new` → guided wizard in editor |
-| **Start from scratch** | `/cvs/new` → full editor |
+| **Create with VitatePro** (recommended) | `/create-cv` → guided wizard in editor |
+| **Start from scratch** | `/create-cv` → full editor |
 | **Import existing CV** | Dialog stub — parsing coming soon |
 
 Optional fields at creation: **target job title**, **target industry** (stored on `cvs.target_role` / `cvs.target_industry`).
@@ -109,7 +109,7 @@ AI remains optional in section editors (summary, experience, skills). Guided des
 
 | File | Purpose |
 |------|---------|
-| `src/app/(app)/cvs/new/page.tsx` | Creation chooser |
+| `src/app/(app)/create-cv/page.tsx` | Creation chooser (`/cvs/new` redirects here) |
 | `src/features/cv-creation/` | Guided panel, completion, tailor dialog |
 | `src/lib/cvs/completion-checklist.ts` | Checklist + recommendations |
 | `src/lib/cvs/suggest-title.ts` | Title suggestions |

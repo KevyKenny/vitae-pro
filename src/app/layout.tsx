@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Fraunces, Inter, IBM_Plex_Mono, Roboto, Montserrat, Poppins } from "next/font/google";
 import { AppProviders } from "@/providers/app-providers";
 import {
   DEFAULT_DESCRIPTION,
@@ -9,47 +8,6 @@ import {
   SITE_URL,
 } from "@/lib/seo/config";
 import "./globals.css";
-
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-});
-
-const fraunces = Fraunces({
-  subsets: ["latin"],
-  variable: "--font-fraunces",
-  display: "swap",
-  axes: ["opsz"],
-});
-
-const ibmPlexMono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["500"],
-  variable: "--font-ibm-plex-mono",
-  display: "swap",
-});
-
-const roboto = Roboto({
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
-  variable: "--font-roboto",
-  display: "swap",
-});
-
-const montserrat = Montserrat({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-montserrat",
-  display: "swap",
-});
-
-const poppins = Poppins({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-poppins",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -105,11 +63,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
-      suppressHydrationWarning
-      className={`${inter.variable} ${fraunces.variable} ${ibmPlexMono.variable} ${roboto.variable} ${montserrat.variable} ${poppins.variable} h-full scroll-smooth`}
-    >
+    <html lang="en" suppressHydrationWarning className="h-full scroll-smooth">
       <body
         className="min-h-full font-sans antialiased"
         suppressHydrationWarning

@@ -6,7 +6,7 @@ import { DownloadPaymentDialog } from "@/features/export/components/download-pay
 import { useCvExport } from "@/features/export/hooks/use-cv-export";
 
 export function usePaidCvDownload() {
-  const { downloadCvPdf, printCv, status } = useCvExport();
+  const { downloadCvPdf, status } = useCvExport();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState<{
     cvId: string;
@@ -23,9 +23,11 @@ export function usePaidCvDownload() {
 
   const confirmDownload = useCallback(async () => {
     if (!pending) return;
-    await downloadCvPdf(pending.cvId, pending.document);
-    setOpen(false);
-    setPending(null);
+    const ok = await downloadCvPdf(pending.cvId, pending.document);
+    if (ok) {
+      setOpen(false);
+      setPending(null);
+    }
   }, [downloadCvPdf, pending]);
 
   const paymentDialog = (
@@ -37,5 +39,5 @@ export function usePaidCvDownload() {
     />
   );
 
-  return { requestDownload, printCv, status, paymentDialog };
+  return { requestDownload, status, paymentDialog };
 }

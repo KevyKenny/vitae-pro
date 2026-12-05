@@ -12,27 +12,19 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   AuthCard,
   AuthTabs,
   PasswordInput,
   PasswordStrengthMeter,
 } from "@/features/auth/components";
-import { CountrySelector } from "@/features/onboarding/components";
 import {
   signUpSchema,
   type SignUpValues,
 } from "@/features/auth/schemas/auth";
 import { authErrorMessage } from "@/lib/auth/errors";
+import { getAuthRedirectOrigin } from "@/lib/auth/redirect-origin";
 import { splitFullName } from "@/lib/auth/names";
 import { createClient } from "@/lib/supabase/client";
-import { mockCareerLevels } from "@/mocks/onboarding";
 
 function SignUpForm() {
   const router = useRouter();
@@ -46,8 +38,6 @@ function SignUpForm() {
       email: "",
       password: "",
       confirmPassword: "",
-      country: "",
-      careerLevel: "",
       acceptTerms: false,
     },
     mode: "onBlur",
@@ -67,6 +57,7 @@ function SignUpForm() {
     try {
       const supabase = createClient();
       const { firstName, lastName } = splitFullName(values.fullName);
+      const origin = getAuthRedirectOrigin(window.location.origin);
 
       const { data, error } = await supabase.auth.signUp({
         email: values.email.trim(),
@@ -76,29 +67,23 @@ function SignUpForm() {
             full_name: values.fullName.trim(),
             first_name: firstName,
             last_name: lastName,
-            country: values.country,
-            career_level: values.careerLevel,
           },
-          emailRedirectTo: `${window.location.origin}/auth/callback?next=/auth/transition`,
+          emailRedirectTo: `${origin}/auth/callback?next=/auth/transition`,
         },
       });
       if (error) throw error;
 
       // Ensure profile row has signup metadata (trigger may race / miss fields)
       if (data.user) {
-        await supabase
-          .from("profiles")
-          .upsert(
-            {
-              id: data.user.id,
-              email: values.email.trim(),
-              first_name: firstName || null,
-              last_name: lastName || null,
-              country: values.country || null,
-              career_level: values.careerLevel || null,
-            },
-            { onConflict: "id" },
-          );
+        await supabase.from("profiles").upsert(
+          {
+            id: data.user.id,
+            email: values.email.trim(),
+            first_name: firstName || null,
+            last_name: lastName || null,
+          },
+          { onConflict: "id" },
+        );
       }
 
       if (data.session) {
@@ -223,59 +208,6 @@ function SignUpForm() {
               {errors.confirmPassword.message}
             </p>
           ) : null}
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label htmlFor="country">Country</Label>
-            <Controller
-              control={control}
-              name="country"
-              render={({ field }) => (
-                <CountrySelector
-                  id="country"
-                  value={field.value}
-                  onValueChange={field.onChange}
-                  aria-invalid={Boolean(errors.country)}
-                />
-              )}
-            />
-            {errors.country ? (
-              <p className="text-xs font-medium text-destructive">
-                {errors.country.message}
-              </p>
-            ) : null}
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="careerLevel">Career level</Label>
-            <Controller
-              control={control}
-              name="careerLevel"
-              render={({ field }) => (
-                <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger
-                    id="careerLevel"
-                    aria-invalid={Boolean(errors.careerLevel)}
-                  >
-                    <SelectValue placeholder="Select level" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {mockCareerLevels.map((level) => (
-                      <SelectItem key={level.value} value={level.value}>
-                        {level.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            />
-            {errors.careerLevel ? (
-              <p className="text-xs font-medium text-destructive">
-                {errors.careerLevel.message}
-              </p>
-            ) : null}
-          </div>
         </div>
 
         <div className="flex items-start gap-2.5">

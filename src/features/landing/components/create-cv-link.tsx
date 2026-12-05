@@ -21,9 +21,9 @@ export function getCreateCvHref(
   } = {},
 ) {
   if (options.templateId) {
-    return `/cvs/new?template=${options.templateId}`;
+    return `/create-cv?template=${options.templateId}`;
   }
-  return options.signedIn ? "/cvs/new" : "/auth/sign-up";
+  return options.signedIn ? "/create-cv" : "/auth/sign-up";
 }
 
 export function CreateCvLink({

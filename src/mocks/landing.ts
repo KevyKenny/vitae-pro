@@ -1,3 +1,5 @@
+import { COVER_LETTERS_ENABLED } from "@/lib/constants/features";
+
 export const landingStats = [
   { id: "users", label: "Professionals onboarding", value: 48000, suffix: "+" },
   { id: "cvs", label: "CVs created", value: 210000, suffix: "+" },
@@ -24,7 +26,7 @@ export const landingSteps = [
   },
 ];
 
-export const landingAiFeatures = [
+const allLandingAiFeatures = [
   {
     id: "summary",
     title: "AI Professional Summary",
@@ -61,7 +63,12 @@ export const landingAiFeatures = [
     description: "Prompt metrics where your draft undersells impact.",
     example: "Suggests % lifts, users reached, and cost savings cues.",
   },
-];
+] as const;
+
+/** Public AI feature cards — cover-letter card gated by feature flag. */
+export const landingAiFeatures = allLandingAiFeatures.filter(
+  (f) => COVER_LETTERS_ENABLED || f.id !== "letter",
+);
 
 export const landingTestimonials = [
   {
@@ -85,7 +92,7 @@ export const landingTestimonials = [
     name: "Priya Shah",
     role: "Marketing Lead",
     quote:
-      "Cover letters used to take an hour. Now I paste the JD and refine a strong draft in minutes.",
+      "The AI coach turned my vague job bullets into clear impact statements recruiters actually notice.",
     initials: "PS",
   },
   {
@@ -98,7 +105,7 @@ export const landingTestimonials = [
   },
 ];
 
-export const landingFaqs = [
+const allLandingFaqs = [
   {
     id: "free",
     question: "Is VitatePro free?",
@@ -135,7 +142,12 @@ export const landingFaqs = [
     answer:
       "Paste a job description, pick a tone, and generate a personalized letter that mirrors your CV’s strongest achievements.",
   },
-];
+] as const;
+
+/** Public FAQs — cover-letter Q&A gated by feature flag. */
+export const landingFaqs = allLandingFaqs.filter(
+  (faq) => COVER_LETTERS_ENABLED || faq.id !== "letters",
+);
 
 export const landingTemplatePreview = [
   { id: "modern", name: "Modern", accent: "#1F4D3D" },

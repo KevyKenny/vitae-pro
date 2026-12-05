@@ -23,9 +23,32 @@ export function remapDocumentIds(doc: CvDocument): CvDocument {
     return next;
   };
 
+  return mapDocumentIds(doc, remap);
+}
+
+/**
+ * Deep-clone a CV with a fresh UUID for every entity instance.
+ * Always mints new ids (never reuses source UUIDs) so Duplicate inserts
+ * cannot collide with the original rows.
+ */
+export function cloneDocumentWithNewIds(doc: CvDocument): CvDocument {
+  return mapDocumentIds(doc, () => crypto.randomUUID());
+}
+
+function mapDocumentIds(
+  doc: CvDocument,
+  remap: (id: string) => string,
+): CvDocument {
   return {
     ...doc,
     id: remap(doc.id),
+    personal: {
+      ...doc.personal,
+      customFields: (doc.personal.customFields ?? []).map((field) => ({
+        ...field,
+        id: remap(field.id || crypto.randomUUID()),
+      })),
+    },
     sections: (doc.sections ?? []).map((section) => ({
       ...section,
       id: remap(section.id),
@@ -41,13 +64,16 @@ export function remapDocumentIds(doc: CvDocument): CvDocument {
           id: remap(entry.id),
           subjects: (entry.subjects ?? []).map((subject) => ({
             ...subject,
-            id: remap(subject.id),
+            id: remap(subject.id || crypto.randomUUID()),
           })),
         };
       }
       return { ...entry, id: remap(entry.id) };
     }),
-    skills: (doc.skills ?? []).map((skill) => ({ ...skill, id: remap(skill.id) })),
+    skills: (doc.skills ?? []).map((skill) => ({
+      ...skill,
+      id: remap(skill.id),
+    })),
     projects: (doc.projects ?? []).map((project) => ({
       ...project,
       id: remap(project.id),

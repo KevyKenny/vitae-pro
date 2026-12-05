@@ -4,10 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import {
-  Bell,
-  Brain,
   CreditCard,
-  FileText,
   Palette,
   Shield,
   UserRound,
@@ -28,28 +25,10 @@ export const SETTINGS_NAV: {
     icon: UserRound,
   },
   {
-    href: "/settings/ai",
-    label: "AI Preferences",
-    description: "How the coach writes",
-    icon: Brain,
-  },
-  {
-    href: "/settings/cv",
-    label: "CV Preferences",
-    description: "Defaults for new CVs",
-    icon: FileText,
-  },
-  {
     href: "/settings/appearance",
     label: "Appearance",
     description: "Theme & density",
     icon: Palette,
-  },
-  {
-    href: "/settings/notifications",
-    label: "Notifications",
-    description: "Email & reminders",
-    icon: Bell,
   },
   {
     href: "/settings/security",

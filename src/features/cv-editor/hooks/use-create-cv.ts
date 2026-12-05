@@ -18,7 +18,7 @@ export function useCreateCv() {
     }) => {
       if (creating) return;
       if (options?.useChooser !== false) {
-        router.push("/cvs/new");
+        router.push("/create-cv");
         return;
       }
       setCreating(true);

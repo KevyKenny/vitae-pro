@@ -9,7 +9,8 @@ import {
   newEmptyDocument,
 } from "@/lib/cvs/defaults";
 import { cvErrorMessage } from "@/lib/cvs/errors";
-import { remapDocumentIds } from "@/lib/cvs/ids";
+import { assertCvContentParity } from "@/lib/cvs/content-parity";
+import { cloneDocumentWithNewIds, remapDocumentIds } from "@/lib/cvs/ids";
 import {
   assembleCvDocument,
   documentToPersistPayload,
@@ -351,22 +352,48 @@ async function createFromDocument(
   userId: string,
   doc: CvDocument,
   cvMeta?: Partial<TablesInsert<"cvs">>,
+  options?: { idsAlreadyUnique?: boolean },
 ): Promise<string> {
-  const remapped = ensureDocumentSections(remapDocumentIds(doc));
+  const remapped = ensureDocumentSections(
+    options?.idsAlreadyUnique ? doc : remapDocumentIds(doc),
+  );
   const completion = calculateCvCompletion(remapped);
   const payload = documentToPersistPayload(remapped, userId, completion);
 
   payload.cvUpdate = {
     ...payload.cvUpdate,
-    status: cvMeta?.status ?? "draft",
+    status: cvMeta?.status ?? payload.cvUpdate.status ?? "draft",
     is_default: cvMeta?.is_default ?? false,
-    target_role: cvMeta?.target_role ?? null,
-    target_industry: cvMeta?.target_industry ?? null,
-    score: cvMeta?.score ?? null,
-    language: cvMeta?.language ?? "en",
+    target_role:
+      cvMeta?.target_role !== undefined
+        ? cvMeta.target_role
+        : (payload.cvUpdate.target_role ?? null),
+    target_industry:
+      cvMeta?.target_industry !== undefined
+        ? cvMeta.target_industry
+        : (payload.cvUpdate.target_industry ?? null),
+    score:
+      cvMeta?.score !== undefined ? cvMeta.score : (payload.cvUpdate.score ?? null),
+    language: cvMeta?.language ?? payload.cvUpdate.language ?? "en",
+    template_id:
+      cvMeta?.template_id !== undefined
+        ? cvMeta.template_id
+        : (payload.cvUpdate.template_id ?? null),
+    template_key:
+      cvMeta?.template_key ??
+      payload.cvUpdate.template_key ??
+      remapped.rendererKey ??
+      remapped.templateSlug ??
+      remapped.templateId,
   };
 
-  await insertCvContent(supabase, payload, { includeCvRow: true });
+  try {
+    await insertCvContent(supabase, payload, { includeCvRow: true });
+  } catch (error) {
+    // Header may have landed before children failed — don't leave a hollow CV.
+    await supabase.from("cvs").delete().eq("id", remapped.id);
+    throw error;
+  }
   return remapped.id;
 }
 
@@ -495,6 +522,28 @@ export async function saveCvDocument(doc: CvDocument): Promise<CvDocument> {
 
   // Never persist an empty section rail — that blanks the editor on reload.
   const remapped = ensureDocumentSections(remapDocumentIds(doc));
+
+  // Guard against HMR / race saves that would wipe populated CVs.
+  const existing = await loadCvParts(supabase, remapped.id);
+  if (existing) {
+    const hadContent =
+      (existing.experiences?.length ?? 0) +
+        (existing.educations?.length ?? 0) +
+        (existing.skills?.length ?? 0) +
+        (existing.projects?.length ?? 0) >
+      0;
+    const nextContent =
+      remapped.experience.length +
+      remapped.education.length +
+      remapped.skills.length +
+      remapped.projects.length;
+    if (hadContent && nextContent === 0) {
+      throw new Error(
+        "Save blocked: refusing to overwrite a CV that still has content with an empty document.",
+      );
+    }
+  }
+
   const completion = calculateCvCompletion(remapped);
   const payload = documentToPersistPayload(remapped, user.id, completion);
 
@@ -522,18 +571,43 @@ export async function duplicateCv(cvId: string): Promise<{ id: string }> {
   }
 
   const source = ensureDocumentSections(assembleCvDocument(parts));
-  const clone = remapDocumentIds({
+  const clone = cloneDocumentWithNewIds({
     ...source,
-    id: crypto.randomUUID(),
-    title: `${source.title} — Copy`,
+    title: `${source.title.replace(/\s*—\s*Copy$/i, "")} — Copy`,
     updatedAt: new Date().toISOString(),
   });
 
-  const id = await createFromDocument(supabase, user.id, clone, {
-    is_default: false,
-    status: parts.cv.status,
-    target_role: parts.cv.target_role,
-  });
+  const id = await createFromDocument(
+    supabase,
+    user.id,
+    clone,
+    {
+      is_default: false,
+      status: parts.cv.status,
+      target_role: parts.cv.target_role,
+      target_industry: parts.cv.target_industry,
+      score: parts.cv.score,
+      language: parts.cv.language,
+      template_id: parts.cv.template_id,
+      template_key: parts.cv.template_key,
+    },
+    { idsAlreadyUnique: true },
+  );
+
+  // Verify the copy actually retained content before handing it to the UI.
+  const copied = await loadCvParts(supabase, id);
+  if (!copied) {
+    await supabase.from("cvs").delete().eq("id", id);
+    throw new Error("Duplication failed — the copy could not be verified.");
+  }
+  const assembledCopy = assembleCvDocument(copied);
+  const parity = assertCvContentParity(source, assembledCopy);
+  if (!parity.ok) {
+    await supabase.from("cvs").delete().eq("id", id);
+    throw new Error(
+      `Duplication incomplete (missing: ${parity.missing.join(", ")}). Please try again.`,
+    );
+  }
 
   return { id };
 }
@@ -560,19 +634,28 @@ export async function duplicateCvAsTailored(
     ? `${source.title.replace(/\s*—\s*Copy$/i, "")} — ${company}`
     : `${source.title.replace(/\s*—\s*Copy$/i, "")} — ${jobTitle}`;
 
-  const clone = remapDocumentIds({
+  const clone = cloneDocumentWithNewIds({
     ...source,
-    id: crypto.randomUUID(),
     title: tailoredTitle,
     updatedAt: new Date().toISOString(),
   });
 
-  const id = await createFromDocument(supabase, user.id, clone, {
-    is_default: false,
-    status: "draft",
-    target_role: jobTitle || parts.cv.target_role,
-    target_industry: parts.cv.target_industry,
-  });
+  const id = await createFromDocument(
+    supabase,
+    user.id,
+    clone,
+    {
+      is_default: false,
+      status: "draft",
+      target_role: jobTitle || parts.cv.target_role,
+      target_industry: parts.cv.target_industry,
+      score: parts.cv.score,
+      language: parts.cv.language,
+      template_id: parts.cv.template_id,
+      template_key: parts.cv.template_key,
+    },
+    { idsAlreadyUnique: true },
+  );
 
   return { id };
 }

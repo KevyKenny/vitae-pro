@@ -102,22 +102,6 @@ export type NotificationPreferences = {
   tips: boolean;
 };
 
-export type SecuritySession = {
-  id: string;
-  device: string;
-  location: string;
-  lastActive: string;
-  current: boolean;
-};
-
-export type LoginEvent = {
-  id: string;
-  at: string;
-  device: string;
-  location: string;
-  status: "success" | "failed";
-};
-
 export type PlanId = "free" | "professional" | "premium";
 
 export type SubscriptionPlan = {

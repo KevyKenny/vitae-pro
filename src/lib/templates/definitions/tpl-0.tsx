@@ -9,18 +9,17 @@ import {
   buildContactIconItems,
   buildPersonalContactItems,
   DocIconContactRow,
-  DocLabelValueList,
   DocSectionHeading,
 } from "@/components/document/templates/primitives";
 import {
   createBlockBuilder,
   nextId,
+  orderSectionsByDocument,
   pushBlock,
   softSkillItems,
+  type BlockBuilderState,
 } from "@/components/document/templates/block-builder-utils";
 import { groupedSkills } from "@/features/cv-editor/constants/skills";
-import { isOptionalFieldVisible } from "@/lib/cvs/personal-info";
-import { resolveDocumentLink } from "@/lib/document-links";
 
 /**
  * Full-bleed charcoal header: white name + muted icon contacts (email / phone / location).
@@ -51,54 +50,39 @@ function ContrastHeader({ document }: { document: CvDocument }) {
   );
 }
 
-function contrastMetaDetails(document: CvDocument) {
-  const { personal } = document;
-  const items: { label: string; value: string; href?: string }[] = [];
-
-  if (
-    isOptionalFieldVisible(personal, "driversLicense") &&
-    personal.driversLicense?.trim()
-  ) {
-    items.push({
-      label: "Driver's license",
-      value: personal.driversLicense.trim(),
-    });
-  }
-
-  if (isOptionalFieldVisible(personal, "website") && personal.portfolio?.trim()) {
-    const link = resolveDocumentLink(personal.portfolio, { kind: "web" });
-    items.push({
-      label: "Website",
-      value: link.label,
-      href: link.href ?? undefined,
-    });
-  }
-
-  if (isOptionalFieldVisible(personal, "linkedin") && personal.linkedin?.trim()) {
-    const link = resolveDocumentLink(personal.linkedin, {
-      kind: "web",
-      platformHint: "linkedin",
-      preferProfileLabel: true,
-    });
-    items.push({
-      label: "LinkedIn",
-      value: link.label,
-      href: link.href ?? undefined,
-    });
-  }
-
-  return items;
-}
-
 /**
- * Right rail: Personal details (meta), Skills (flat list), Qualities (squares).
- * Email / phone / address live in the header, not here.
+ * Right rail: Personal details (meta), Skills (flat list), Qualities (squares),
+ * in editor rail order. Email / phone / address live in the header, not here.
  */
 function buildContrastRailBlocks(document: CvDocument) {
   const state = createBlockBuilder();
-  const meta = contrastMetaDetails(document);
+  const emitters = {
+    personal: () => appendContrastPersonal(state, document),
+    skills: () => appendContrastSkills(state, document),
+    qualities: () => appendContrastQualities(state, document),
+  };
+  for (const slot of orderSectionsByDocument(
+    document,
+    ["personal", "skills", "qualities"] as const,
+    { follows: { qualities: "skills" }, includeCustom: false },
+  )) {
+    if (slot.kind === "section") emitters[slot.type]();
+  }
+  return state.blocks;
+}
 
-  if (meta.length > 0) {
+function appendContrastPersonal(state: BlockBuilderState, document: CvDocument) {
+  const headerKinds = new Set(["email", "phone", "location"]);
+  const headerLabels = new Set(
+    buildPersonalContactItems(document.personal)
+      .filter((item) => headerKinds.has(item.kind))
+      .map((item) => item.label),
+  );
+  const metaItems = buildContactIconItems(document.personal).filter(
+    (item) => !headerLabels.has(item.label),
+  );
+
+  if (metaItems.length > 0) {
     pushBlock(state, {
       id: nextId(state, "contrast-personal-title"),
       kind: "section-title",
@@ -108,16 +92,43 @@ function buildContrastRailBlocks(document: CvDocument) {
         <DocSectionHeading title="Personal details" variant="plain" />
       ),
     });
-    meta.forEach((item, index) => {
+    metaItems.forEach((item, index) => {
       pushBlock(state, {
         id: nextId(state, `contrast-personal-${index}`),
         kind: "paragraph",
         region: "sidebar",
-        render: () => <DocLabelValueList items={[item]} />,
+        render: () => (
+          <div className="tpl-sidebar-contact-item">
+            <span className="tpl-sidebar-contact-icon">{item.icon}</span>
+            {item.href ? (
+              <a
+                href={item.href}
+                target={
+                  item.href.startsWith("http://") ||
+                  item.href.startsWith("https://")
+                    ? "_blank"
+                    : undefined
+                }
+                rel={
+                  item.href.startsWith("http://") ||
+                  item.href.startsWith("https://")
+                    ? "noopener noreferrer"
+                    : undefined
+                }
+              >
+                {item.label}
+              </a>
+            ) : (
+              <span>{item.label}</span>
+            )}
+          </div>
+        ),
       });
     });
   }
+}
 
+function appendContrastSkills(state: BlockBuilderState, document: CvDocument) {
   const skillNames = groupedSkills(document)
     .filter((group) => !group.label.toLowerCase().includes("soft"))
     .flatMap((group) =>
@@ -141,7 +152,9 @@ function buildContrastRailBlocks(document: CvDocument) {
       });
     });
   }
+}
 
+function appendContrastQualities(state: BlockBuilderState, document: CvDocument) {
   const qualities = softSkillItems(document);
   if (qualities.length > 0) {
     pushBlock(state, {
@@ -160,8 +173,6 @@ function buildContrastRailBlocks(document: CvDocument) {
       });
     });
   }
-
-  return state.blocks;
 }
 
 /**

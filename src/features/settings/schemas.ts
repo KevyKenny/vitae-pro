@@ -45,7 +45,7 @@ export type ProfileFormValues = z.infer<typeof profileSchema>;
 
 export const passwordSchema = z
   .object({
-    currentPassword: z.string().min(8, "Current password is required"),
+    currentPassword: z.string().min(1, "Current password is required"),
     newPassword: z
       .string()
       .min(8, "At least 8 characters")
@@ -56,6 +56,10 @@ export const passwordSchema = z
   .refine((data) => data.newPassword === data.confirmPassword, {
     message: "Passwords do not match",
     path: ["confirmPassword"],
+  })
+  .refine((data) => data.newPassword !== data.currentPassword, {
+    message: "Choose a password different from your current one",
+    path: ["newPassword"],
   });
 
 export type PasswordFormValues = z.infer<typeof passwordSchema>;

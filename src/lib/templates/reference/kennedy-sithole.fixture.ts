@@ -1,6 +1,7 @@
 /**
- * Reference CV fixture derived from templates-layout PDFs.
- * Used for visual QA and tests only — never hard-coded into renderers.
+ * Reference CV fixture derived from Kennedy Sithole's resume PDF
+ * (plus O-Level / A-Level entries the live CV should keep).
+ * Used for visual QA, seeding, and restores — never hard-coded into renderers.
  */
 import type { CvDocument } from "@/features/cv-editor/types";
 import { normalizePersonalInfo } from "@/lib/cvs/personal-info";
@@ -11,20 +12,21 @@ export const kennedySitholeReferenceFixture: CvDocument = {
   templateId: "modern",
   templateSlug: "tpl_default",
   rendererKey: "tpl_default",
-  updatedAt: "2026-08-14T00:00:00.000Z",
+  updatedAt: "2026-12-05T00:00:00.000Z",
   personal: normalizePersonalInfo({
     fullName: "Kennedy Sithole",
     title: "Software Engineer",
     useAsHeadline: true,
     email: "kevykenny29@gmail.com",
     phone: "+263782186683",
-    address: "40 Twickenham Dr, Mount Pleasant",
+    address: "40 Twickenham Dr, Northwood",
     postCode: "",
     city: "Harare",
     location: "Harare, Zimbabwe",
     driversLicense: "BE (Class 4)",
     linkedin: "linkedin.com/in/kennedysithole15",
     portfolio: "kennedy-sithole-portfolio.vercel.app",
+    socialLinks: ["https://github.com/KevyKenny"],
     fieldVisibility: {
       linkedin: true,
       website: true,
@@ -32,7 +34,7 @@ export const kennedySitholeReferenceFixture: CvDocument = {
     },
   }),
   summary:
-    "Dedicated Software Engineer with over 2 years of professional experience designing and developing scalable web and cross-platform mobile applications. Skilled in React, Next.js, Node.js, Express, PostgreSQL, MongoDB, and Supabase, with experience delivering AI-powered solutions and collaborating in Agile development teams. A first-class honors computer science graduate committed to building high-quality, user-focused software and continuously expanding technical expertise.",
+    "Computer Science graduate with First Class Honours and hands-on experience in front-end and full-stack web development. Skilled in building responsive and user-friendly web applications using technologies such as HTML, CSS, JavaScript, React, Next.js, and Node.js. Experienced in working on modern web projects, maintaining applications, troubleshooting issues, and collaborating with remote teams using agile development practices. Passionate about web technologies, problem-solving, and continuous learning, with a strong ability to adapt quickly and contribute effectively in remote development environments.",
   experience: [
     {
       id: "exp-1",
@@ -70,9 +72,9 @@ export const kennedySitholeReferenceFixture: CvDocument = {
       endYear: "2025",
       current: false,
       responsibilities: [
-        "Developed full-stack applications using ReactJS, NextJS, Ionic, Node.js, and Express.",
-        "Integrated databases using Supabase with PostgreSQL and MongoDB.",
-        "Implemented responsive UI components and styling using Tailwind CSS.",
+        "Developed full-stack applications using ReactJS, NextJS, Ionic, Node.js, and Express for robust back-end services.",
+        "Integrated databases using Supabase with PostgreSQL and MongoDB for efficient data management and storage.",
+        "Implemented responsive UI components and styling using Tailwind CSS for modern, user-friendly interfaces.",
       ],
       skillsGained: [],
       achievements: [],
@@ -80,7 +82,7 @@ export const kennedySitholeReferenceFixture: CvDocument = {
     {
       id: "exp-3",
       experienceType: "full-time",
-      company: "Zimotely LLC",
+      company: "Home Snappers / Zimotely LLC",
       position: "Software Engineer I",
       location: "Remote",
       startMonth: "06",
@@ -89,9 +91,9 @@ export const kennedySitholeReferenceFixture: CvDocument = {
       endYear: "",
       current: true,
       responsibilities: [
-        "Develop and maintain full-stack features across a Turborepo monorepo.",
-        "Design and implement REST APIs with Node.js and Fastify.",
-        "Integrate MongoDB with Mongoose for schema design and backend persistence.",
+        "Develop and maintain full-stack web applications using ReactJS, NextJS, Node.js, and Express with modern UI components built using Shadcn and Tailwind CSS.",
+        "Database solutions using Supabase with PostgreSQL and MongoDB.",
+        "Collaborate with cross-functional teams using Jira and GitHub for project management, delivering scalable features and maintaining code quality through agile development practices.",
       ],
       skillsGained: [],
       achievements: [],
@@ -133,7 +135,7 @@ export const kennedySitholeReferenceFixture: CvDocument = {
       qualificationType: "honours",
       institution: "University Of Zimbabwe",
       city: "Harare",
-      qualification: "BSc (Hons) in Computer Science",
+      qualification: "Bachelor of Science Honours Degree In Computer Science (HCS)",
       field: "Computer Science",
       startMonth: "08",
       startYear: "2021",
@@ -144,54 +146,63 @@ export const kennedySitholeReferenceFixture: CvDocument = {
       endDate: "2025-08-01",
       grade: "1st Class",
       achievements:
-        "First Class Degree (Awarded with University Book Prize)",
+        "",
       description:
-        "Focused on AI, IoT, and full-stack web application development. Built an AI-powered cattle sales platform with intelligent recommendations as a final thesis.",
+        "",
     },
   ],
   skills: [
-    { id: "s1", name: "JavaScript (ES6+)", category: "technical", level: null },
-    { id: "s2", name: "HTML5 / CSS3 / Sass", category: "technical", level: null },
-    { id: "s3", name: "TypeScript", category: "technical", level: null },
-    { id: "s4", name: "React", category: "frameworks", level: null },
-    { id: "s5", name: "Next.js", category: "frameworks", level: null },
-    { id: "s6", name: "Node.js", category: "frameworks", level: null },
-    { id: "s7", name: "Express.js", category: "frameworks", level: null },
-    { id: "s8", name: "Ionic", category: "frameworks", level: null },
-    { id: "s9", name: "PostgreSQL", category: "tools", level: null },
-    { id: "s10", name: "MongoDB", category: "tools", level: null },
-    { id: "s11", name: "Supabase", category: "tools", level: null },
-    { id: "s12", name: "AWS S3", category: "tools", level: null },
-    { id: "s13", name: "Vercel", category: "tools", level: null },
-    { id: "s14", name: "GitHub", category: "tools", level: null },
-    { id: "s15", name: "Heroku", category: "tools", level: null },
-    { id: "s16", name: "Jira", category: "tools", level: null },
-    {
-      id: "s18",
-      name: "Willingness to learn new skills",
-      category: "soft",
-      level: null,
-    },
-    {
-      id: "s19",
-      name: "Outstanding written and oral communication",
-      category: "soft",
-      level: null,
-    },
+    { id: "s1", name: "HTML", category: "technical", level: null },
+    { id: "s2", name: "CSS", category: "technical", level: null },
+    { id: "s3", name: "SCSS", category: "technical", level: null },
+    { id: "s4", name: "JavaScript", category: "technical", level: null },
+    { id: "s5", name: "C (Arduino IDE)", category: "technical", level: null },
+    { id: "s6", name: "Data Analysis (Python)", category: "technical", level: null },
+    { id: "s7", name: "ReactJS", category: "frameworks", level: null },
+    { id: "s8", name: "Next.js", category: "frameworks", level: null },
+    { id: "s9", name: "Angular", category: "frameworks", level: null },
+    { id: "s10", name: "Ionic", category: "frameworks", level: null },
+    { id: "s11", name: "Shadcn", category: "frameworks", level: null },
+    { id: "s12", name: "Node.js", category: "frameworks", level: null },
+    { id: "s13", name: "Express.js", category: "frameworks", level: null },
+    { id: "s14", name: "Supabase (PostgreSQL/MySQL)", category: "tools", level: null },
+    { id: "s15", name: "MongoDB (Mongoose)", category: "tools", level: null },
+    { id: "s16", name: "Git (GitHub)", category: "tools", level: null },
+    { id: "s17", name: "Jira", category: "tools", level: null },
+    { id: "s18", name: "Vercel", category: "tools", level: null },
+    { id: "s19", name: "Agile Framework (Scrum)", category: "tools", level: null },
     {
       id: "s20",
-      name: "Exceptional interpersonal abilities",
+      name: "Excellent leadership and team-building skills",
       category: "soft",
       level: null,
     },
     {
       id: "s21",
-      name: "Keen observational and listening skills",
+      name: "Outstanding written and oral communication",
       category: "soft",
       level: null,
     },
     {
       id: "s22",
+      name: "Exceptional interpersonal abilities",
+      category: "soft",
+      level: null,
+    },
+    {
+      id: "s23",
+      name: "Keen observational and listening skills",
+      category: "soft",
+      level: null,
+    },
+    {
+      id: "s24",
+      name: "Willingness to learn new skills",
+      category: "soft",
+      level: null,
+    },
+    {
+      id: "s25",
       name: "Dynamic approach to teamwork",
       category: "soft",
       level: null,
@@ -200,69 +211,84 @@ export const kennedySitholeReferenceFixture: CvDocument = {
   projects: [
     {
       id: "p1",
-      name: "Sell-Cattle",
+      name: "Sell Cattle",
       description:
-        "AI-Powered Digital Platform for Direct meat sales and Farm Optimization (Thesis: June 2025)",
-      technologies: ["Next.js", "Supabase", "TensorFlow"],
+        "AI-Powered Digital Platform for Direct meat sales and farm optimization (August 2024 – June 2025). Utilizes AI to give Zimbabwean cattle ranchers direct access to consumers, offering competitive recommendations and eliminating intermediaries to increase profits.",
+      technologies: ["Next.js", "Supabase", "AI"],
       link: "https://sell-cattle.vercel.app",
     },
     {
       id: "p2",
-      name: "TillMate",
-      description: "Offline-first Point-of-Sale mobile application",
-      technologies: ["Ionic", "React", "SQLite"],
-      link: "https://kennedy-sithole-portfolio.vercel.app",
-    },
-    {
-      id: "p3",
-      name: "SpeakFlow AI",
-      description: "AI-powered Language and confidence Learning mobile application",
-      technologies: ["Ionic", "React", "OpenAI"],
-      link: "https://kennedy-sithole-portfolio.vercel.app",
+      name: "Real Time Messages",
+      description:
+        "A cross-platform real-time messaging app using Ionic React (TypeScript) and Supabase. Organizes conversations, shows recent messages, and keeps read status in sync across mobile and web (Capacitor).",
+      technologies: ["Ionic", "React", "TypeScript", "Supabase", "Capacitor"],
+      link: "",
     },
   ],
   certifications: [
     {
       id: "c1",
-      name: "JavaScript Essentials 1",
-      provider: "Cisco",
-      date: "2023-09",
-      credentialUrl: "https://www.netacad.com/certificates?issuanceId=js-1",
+      name: "Flutter and Dart Guide Complete",
+      provider: "Udemy — Maximilian Schwarzmüller",
+      date: "",
+      credentialUrl: "",
     },
     {
       id: "c2",
-      name: "Pythons Essentials 1",
+      name: "JavaScript Essentials 1",
+      provider: "Cisco",
+      date: "2023-09",
+      credentialUrl: "",
+    },
+    {
+      id: "c3",
+      name: "Python Essentials 1",
       provider: "Cisco",
       date: "2023-10",
-      credentialUrl: "https://www.netacad.com/certificates?issuanceId=py-1",
+      credentialUrl: "",
+    },
+    {
+      id: "c4",
+      name: "Artificial Intelligence and Application",
+      provider: "Huawei Talent Online",
+      date: "2023-11",
+      credentialUrl: "",
     },
   ],
   languages: [],
   achievements: [
     {
       id: "a1",
-      title: "",
+      title: "University of Zimbabwe Book Prize",
       description:
-        "Awarded a degree with first class and a University of Zimbabwe book prize for exceptional engagement and consistent performance.",
+        "Awarded a degree with First Class and a University of Zimbabwe Book Prize.",
+    },
+    {
+      id: "a2",
+      title: "Huawei Seeds for the Future Alumni",
+      description:
+        "Awarded a certificate as a Seed for the Future Alumni for participating in the Seeds for the Future Program in November 2023.",
     },
   ],
   references: [
     {
       id: "r1",
       name: "Mr. Hwande",
-      relationship: "Home Snappers LLC, Texas",
-      contact: "+1 (314) 541-3066, noel@homesnappers.com",
+      relationship: "Chief Technology Officer, Home Snappers LLC",
+      contact: "+1 (314) 541-3066",
     },
     {
       id: "r2",
       name: "Mr. Rupere",
-      relationship: "University of Zimbabwe, Harare",
+      relationship:
+        "Chairman of the Computer Science Department, University of Zimbabwe",
       contact: "+263-4-333677, +263 772 416 888",
     },
     {
       id: "r3",
       name: "Mr. Munyaradzi",
-      relationship: "University of Zimbabwe, Harare",
+      relationship: "Lecturer, University Of Zimbabwe",
       contact: "+263 772 390 828",
     },
   ],
@@ -286,7 +312,7 @@ export const kennedySitholeReferenceFixture: CvDocument = {
       visible: true,
       completion: 0,
     },
-    { id: "sec-a", type: "achievements", label: "Achievements", visible: true, completion: 0 },
+    { id: "sec-a", type: "achievements", label: "Awards", visible: true, completion: 0 },
     { id: "sec-r", type: "references", label: "References", visible: true, completion: 0 },
   ],
 };

@@ -1,4 +1,8 @@
-import type { CvDocument, CvSectionType } from "@/features/cv-editor/types";
+import type {
+  CvDocument,
+  CvSectionMeta,
+  CvSectionType,
+} from "@/features/cv-editor/types";
 import type { ContentBlock } from "@/components/document/pagination/types";
 import type { TemplateRenderContext } from "@/lib/templates/definitions/types";
 import { groupedSkills } from "@/features/cv-editor/constants/skills";
@@ -29,6 +33,56 @@ export function sectionTitle(
   fallback: string,
 ): string {
   return document.sections.find((s) => s.type === type)?.label?.trim() || fallback;
+}
+
+export type OrderedSectionSlot<T extends string> =
+  | { kind: "section"; type: T }
+  | { kind: "custom"; section: CvSectionMeta };
+
+/**
+ * Orders the sections a template renders by the editor's section rail
+ * (`document.sections`), so dragging a section in the editor moves it on
+ * every template. `templateOrder` only decides which sections the template
+ * renders and breaks ties.
+ *
+ * `follows` maps a derived section onto the stored section it is built from
+ * (e.g. Qualities → Skills) so it stays directly after it.
+ */
+export function orderSectionsByDocument<T extends string>(
+  document: CvDocument,
+  templateOrder: readonly T[],
+  options: {
+    follows?: Partial<Record<T, CvSectionType>>;
+    includeCustom?: boolean;
+  } = {},
+): OrderedSectionSlot<T>[] {
+  const follows: Partial<Record<T, CvSectionType>> = options.follows ?? {};
+  const includeCustom = options.includeCustom ?? true;
+  const rank = new Map<string, number>();
+  document.sections.forEach((section, index) => {
+    if (section.type !== "custom" && !rank.has(section.type)) {
+      rank.set(section.type, index);
+    }
+  });
+
+  const entries: { slot: OrderedSectionSlot<T>; rank: number; tie: number }[] =
+    templateOrder.map((type, index) => ({
+      slot: { kind: "section", type },
+      rank: rank.get(follows[type] ?? type) ?? Number.MAX_SAFE_INTEGER,
+      tie: index,
+    }));
+
+  if (includeCustom) {
+    document.sections.forEach((section, index) => {
+      if (section.type === "custom") {
+        entries.push({ slot: { kind: "custom", section }, rank: index, tie: 0 });
+      }
+    });
+  }
+
+  return entries
+    .sort((a, b) => a.rank - b.rank || a.tie - b.tie)
+    .map((entry) => entry.slot);
 }
 
 export function splitHtmlBlocks(html: string): string[] {

@@ -1,52 +1,166 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { PasswordInput } from "@/features/auth/components";
+import { useAuth } from "@/features/auth/hooks/use-auth";
+import { SecurityCard } from "@/features/settings/components/security-card";
 import { SettingsPageHeader } from "@/features/settings/components/settings-page-header";
-import {
-  LoginHistoryRow,
-  SecurityCard,
-  SessionRow,
-} from "@/features/settings/components/security-card";
-import { useSettingsSave } from "@/features/settings/hooks/use-settings-save";
 import {
   passwordSchema,
   type PasswordFormValues,
 } from "@/features/settings/schemas";
-import {
-  mockLoginHistory,
-  mockSecuritySessions,
-} from "@/mocks/settings";
+import { authErrorMessage } from "@/lib/auth/errors";
+import { createClient } from "@/lib/supabase/client";
+import { formatRelativeTime } from "@/lib/utils";
+
+function describeDevice(userAgent: string): string {
+  const ua = userAgent.toLowerCase();
+  let browser = "Browser";
+  if (ua.includes("edg/")) browser = "Edge";
+  else if (ua.includes("chrome")) browser = "Chrome";
+  else if (ua.includes("safari") && !ua.includes("chrome")) browser = "Safari";
+  else if (ua.includes("firefox")) browser = "Firefox";
+
+  let os = "Unknown OS";
+  if (ua.includes("windows")) os = "Windows";
+  else if (ua.includes("mac os") || ua.includes("macintosh")) os = "macOS";
+  else if (ua.includes("android")) os = "Android";
+  else if (ua.includes("iphone") || ua.includes("ipad")) os = "iOS";
+  else if (ua.includes("linux")) os = "Linux";
+
+  return `${browser} · ${os}`;
+}
 
 export function SecuritySettingsView() {
-  const [sessions, setSessions] = useState(mockSecuritySessions);
-  const [twoFactor, setTwoFactor] = useState(false);
-  const [shareAnalytics, setShareAnalytics] = useState(true);
-  const { saveStatus, saveNow, retry } = useSettingsSave();
+  const router = useRouter();
+  const { user } = useAuth();
+  const [deviceLabel, setDeviceLabel] = useState("This browser");
+  const [lastActiveAt, setLastActiveAt] = useState<string | null>(null);
+  const [revokingOthers, setRevokingOthers] = useState(false);
+  const [signingOutLocal, setSigningOutLocal] = useState(false);
 
   const {
     register,
     handleSubmit,
     reset,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<PasswordFormValues>({
     resolver: zodResolver(passwordSchema),
     mode: "onBlur",
+    defaultValues: {
+      currentPassword: "",
+      newPassword: "",
+      confirmPassword: "",
+    },
   });
+
+  useEffect(() => {
+    setDeviceLabel(describeDevice(navigator.userAgent));
+
+    void (async () => {
+      const supabase = createClient();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      setLastActiveAt(
+        session?.user.last_sign_in_at ?? session?.user.updated_at ?? null,
+      );
+    })();
+  }, []);
+
+  async function onChangePassword(values: PasswordFormValues) {
+    if (!user?.email) {
+      toast.error("You need to be signed in to change your password.");
+      return;
+    }
+
+    try {
+      const supabase = createClient();
+
+      const { error: verifyError } = await supabase.auth.signInWithPassword({
+        email: user.email,
+        password: values.currentPassword,
+      });
+      if (verifyError) {
+        toast.error(
+          authErrorMessage(
+            verifyError,
+            "Current password is incorrect. Try again or reset it.",
+          ),
+        );
+        return;
+      }
+
+      const { error } = await supabase.auth.updateUser({
+        password: values.newPassword,
+      });
+      if (error) throw error;
+
+      reset();
+      toast.success("Password updated", {
+        description: "Use your new password the next time you sign in.",
+      });
+    } catch (error) {
+      toast.error(
+        authErrorMessage(
+          error,
+          "Could not update your password. Please try again.",
+        ),
+      );
+    }
+  }
+
+  async function revokeOtherSessions() {
+    setRevokingOthers(true);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.auth.signOut({ scope: "others" });
+      if (error) throw error;
+      toast.success("Other devices signed out", {
+        description: "Only this browser remains signed in.",
+      });
+    } catch (error) {
+      toast.error(
+        authErrorMessage(
+          error,
+          "Could not sign out other devices. Please try again.",
+        ),
+      );
+    } finally {
+      setRevokingOthers(false);
+    }
+  }
+
+  async function signOutThisDevice() {
+    setSigningOutLocal(true);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.auth.signOut({ scope: "local" });
+      if (error) throw error;
+      router.push("/auth/sign-in");
+      router.refresh();
+    } catch (error) {
+      toast.error(
+        authErrorMessage(error, "Could not sign out. Please try again."),
+      );
+      setSigningOutLocal(false);
+    }
+  }
 
   return (
     <div className="space-y-6">
       <SettingsPageHeader
-        title="Security & privacy"
-        description="Password, sessions, and what VitatePro can remember about you."
-        saveStatus={saveStatus}
-        onRetry={retry}
+        title="Security"
+        description="Update your password and manage where you’re signed in."
       />
 
       <SecurityCard
@@ -55,18 +169,15 @@ export function SecuritySettingsView() {
       >
         <form
           className="grid max-w-md gap-3"
-          onSubmit={handleSubmit(() => {
-            void saveNow(() => {
-              reset();
-            });
-          })}
+          onSubmit={handleSubmit(onChangePassword)}
+          noValidate
         >
           <div>
             <Label htmlFor="currentPassword">Current password</Label>
-            <Input
+            <PasswordInput
               id="currentPassword"
-              type="password"
               className="mt-1.5"
+              autoComplete="current-password"
               {...register("currentPassword")}
             />
             {errors.currentPassword ? (
@@ -74,13 +185,22 @@ export function SecuritySettingsView() {
                 {errors.currentPassword.message}
               </p>
             ) : null}
+            <p className="mt-1.5 text-[0.78rem] text-ink-faint">
+              Forgot it?{" "}
+              <Link
+                href="/auth/forgot-password"
+                className="font-medium text-ink underline-offset-2 hover:underline"
+              >
+                Reset password
+              </Link>
+            </p>
           </div>
           <div>
             <Label htmlFor="newPassword">New password</Label>
-            <Input
+            <PasswordInput
               id="newPassword"
-              type="password"
               className="mt-1.5"
+              autoComplete="new-password"
               {...register("newPassword")}
             />
             {errors.newPassword ? (
@@ -91,10 +211,10 @@ export function SecuritySettingsView() {
           </div>
           <div>
             <Label htmlFor="confirmPassword">Confirm password</Label>
-            <Input
+            <PasswordInput
               id="confirmPassword"
-              type="password"
               className="mt-1.5"
+              autoComplete="new-password"
               {...register("confirmPassword")}
             />
             {errors.confirmPassword ? (
@@ -103,94 +223,71 @@ export function SecuritySettingsView() {
               </p>
             ) : null}
           </div>
-          <Button type="submit" shape="soft" className="w-fit rounded-[8px]">
-            Change Password
+          <Button
+            type="submit"
+            shape="soft"
+            className="w-fit rounded-[8px]"
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? (
+              <>
+                <Loader2 className="size-4 animate-spin" />
+                Updating…
+              </>
+            ) : (
+              "Change password"
+            )}
           </Button>
         </form>
       </SecurityCard>
 
       <SecurityCard
-        title="Two-factor authentication"
-        description="Add a second step when signing in from new devices."
-        action={
-          <Button
-            type="button"
-            shape="soft"
-            variant={twoFactor ? "outline" : "primary"}
-            className="rounded-[8px]"
-            onClick={() => {
-              setTwoFactor((v) => !v);
-              toast.success(
-                twoFactor ? "2FA disabled (UI only)" : "2FA enabled (UI only)",
-              );
-            }}
-          >
-            {twoFactor ? "Disable 2FA" : "Enable 2FA"}
-          </Button>
-        }
-      >
-        <p className="text-sm text-ink-soft">
-          Status:{" "}
-          <span className="font-semibold text-ink">
-            {twoFactor ? "Enabled" : "Not enabled"}
-          </span>
-        </p>
-      </SecurityCard>
-
-      <SecurityCard
-        title="Active sessions"
-        description="Devices currently signed into your account."
+        title="Signed-in devices"
+        description="End sessions on other devices, or sign out of this browser."
         action={
           <Button
             type="button"
             variant="outline"
             shape="soft"
             className="rounded-[8px]"
-            onClick={() => {
-              setSessions((s) => s.filter((x) => x.current));
-              toast.success("Logged out other devices (UI only)");
-            }}
+            disabled={revokingOthers}
+            onClick={() => void revokeOtherSessions()}
           >
-            Logout devices
+            {revokingOthers ? (
+              <>
+                <Loader2 className="size-4 animate-spin" />
+                Signing out…
+              </>
+            ) : (
+              "Sign out other devices"
+            )}
           </Button>
         }
       >
-        {sessions.map((session) => (
-          <SessionRow
-            key={session.id}
-            session={session}
-            onLogout={() => {
-              setSessions((s) => s.filter((x) => x.id !== session.id));
-              toast.success("Session ended");
-            }}
-          />
-        ))}
-      </SecurityCard>
-
-      <SecurityCard title="Login history" description="Recent sign-in attempts.">
-        {mockLoginHistory.map((event) => (
-          <LoginHistoryRow key={event.id} event={event} />
-        ))}
-      </SecurityCard>
-
-      <SecurityCard
-        title="Privacy controls"
-        description="Optional analytics that improve coaching quality."
-      >
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex flex-col gap-2 border-b border-line py-3 last:border-0 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="text-sm font-semibold text-ink">
-              Share anonymized usage
-            </p>
-            <p className="text-[0.78rem] text-ink-soft">
-              Helps us tune AI suggestions. Never sold.
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-sm font-semibold text-ink">{deviceLabel}</p>
+              <Badge variant="default">This device</Badge>
+            </div>
+            <p className="text-[0.78rem] text-ink-faint">
+              {lastActiveAt
+                ? `Signed in ${formatRelativeTime(lastActiveAt)}`
+                : "Active session"}
+              {user?.email ? ` · ${user.email}` : null}
             </p>
           </div>
-          <Switch
-            checked={shareAnalytics}
-            onCheckedChange={setShareAnalytics}
-            aria-label="Share anonymized usage"
-          />
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            shape="soft"
+            className="rounded-[8px]"
+            disabled={signingOutLocal}
+            onClick={() => void signOutThisDevice()}
+          >
+            {signingOutLocal ? "Signing out…" : "Sign out"}
+          </Button>
         </div>
       </SecurityCard>
     </div>

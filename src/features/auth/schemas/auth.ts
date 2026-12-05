@@ -22,8 +22,6 @@ export const signUpSchema = z
       .regex(/[a-z]/, "Add a lowercase letter")
       .regex(/[0-9]/, "Add a number"),
     confirmPassword: z.string().min(1, "Confirm your password"),
-    country: z.string().min(1, "Select a country"),
-    careerLevel: z.string().min(1, "Select your career level"),
     acceptTerms: z.boolean().refine((v) => v === true, {
       message: "Accept the terms to continue",
     }),

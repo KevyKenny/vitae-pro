@@ -67,7 +67,7 @@ const defaultAi: AiPreferencesValues = {
   generateSummaries: true,
   rewriteProfessionally: false,
   improveReadability: true,
-  createCoverLetters: true,
+  createCoverLetters: false,
 };
 
 const experienceIcons = {
@@ -107,7 +107,7 @@ export function OnboardingWizard() {
       return;
     }
     if (profile?.onboarding_completed) {
-      router.replace("/dashboard");
+      router.replace("/cvs");
       return;
     }
 
@@ -203,7 +203,7 @@ export function OnboardingWizard() {
       setCompleting(true);
       await persistOnboardingProgress(data, { complete: true });
       await refreshProfile();
-      router.push("/cvs/new");
+      router.push("/create-cv");
       router.refresh();
     } catch (error) {
       toast.error(authErrorMessage(error, "Could not finish onboarding."));

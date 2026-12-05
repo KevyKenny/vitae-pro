@@ -13,12 +13,12 @@ export default function NotFound() {
           Page not found
         </h1>
         <p className="mt-2 text-sm text-ink-soft">
-          That route doesn’t exist in VitatePro. Head back to the dashboard or
-          open Help.
+          That route doesn’t exist in VitatePro. Head back to My CVs or open
+          Help.
         </p>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
           <Button asChild shape="soft">
-            <Link href="/dashboard">Go to dashboard</Link>
+            <Link href="/cvs">Go to My CVs</Link>
           </Button>
           <Button asChild variant="outline" shape="soft">
             <Link href="/help">Get support</Link>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { CvDocumentView } from "@/components/document";
 import type { CvDocument } from "@/features/cv-editor/types";
 import type { TemplateCustomization } from "@/features/templates/types";
@@ -20,7 +20,6 @@ function parsePageSize(value: string | null): DocumentPageSize {
 }
 
 export function PrintCvDocument({ cvId }: PrintCvDocumentProps) {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const autoPrint = searchParams.get("print") === "1";
   const pageSize = parsePageSize(searchParams.get("pageSize"));
@@ -29,6 +28,7 @@ export function PrintCvDocument({ cvId }: PrintCvDocumentProps) {
     null,
   );
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -65,10 +65,14 @@ export function PrintCvDocument({ cvId }: PrintCvDocumentProps) {
         if (!cancelled) {
           setDocument(doc);
           setCustomization(custom);
+          setError(null);
           setLoading(false);
         }
       } catch {
-        if (!cancelled) router.replace("/cvs");
+        if (!cancelled) {
+          setError("Could not prepare this CV for download.");
+          setLoading(false);
+        }
       }
     }
 
@@ -76,12 +80,20 @@ export function PrintCvDocument({ cvId }: PrintCvDocumentProps) {
     return () => {
       cancelled = true;
     };
-  }, [cvId, router, searchParams]);
+  }, [cvId, searchParams]);
 
-  if (loading || !document) {
+  if (loading) {
     return (
       <div className="flex min-h-dvh items-center justify-center text-sm text-ink-soft">
         Preparing document…
+      </div>
+    );
+  }
+
+  if (error || !document) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center text-sm text-ink-soft">
+        {error ?? "Could not prepare this CV for download."}
       </div>
     );
   }

@@ -42,6 +42,32 @@ export const tpl5Definition: TemplateDefinition = {
         ? document.summary.trim()
         : "";
 
+    // The summary joins the intro band only while nothing is ordered above
+    // it; otherwise it renders as a timeline section at its rail position.
+    let summaryInBand = false;
+    const timelineBlocks = buildTimelineBlocks(document, {
+      preferTemplateLabels: true,
+      sectionRenderers: {
+        summary: (flow) => {
+          summaryInBand = flow.blocks.length === 0;
+          return summaryInBand;
+        },
+      },
+      sectionOrder: [
+        "summary",
+        "education",
+        "experience",
+        "skills",
+        "references",
+        "qualities",
+        "certifications",
+        "languages",
+        "achievements",
+        "projects",
+      ],
+    });
+    const bandSummary = summaryInBand ? summary : "";
+
     // Full-bleed intro band: name, wrapped icon contacts and the summary all
     // sit on the grey panel that the reference runs to the page edges.
     pushBlock(state, {
@@ -59,28 +85,12 @@ export const tpl5Definition: TemplateDefinition = {
               className="tpl-5-contact"
             />
           ) : null}
-          {summary ? <p className="tpl-5-summary">{summary}</p> : null}
+          {bandSummary ? <p className="tpl-5-summary">{bandSummary}</p> : null}
         </header>
       ),
     });
 
-    return [
-      ...state.blocks,
-      ...buildTimelineBlocks(document, {
-        preferTemplateLabels: true,
-        sectionOrder: [
-          "education",
-          "experience",
-          "skills",
-          "references",
-          "qualities",
-          "certifications",
-          "languages",
-          "achievements",
-          "projects",
-        ],
-      }),
-    ];
+    return [...state.blocks, ...timelineBlocks];
   },
   renderPage(props) {
     return renderSingleColumnTemplatePage({

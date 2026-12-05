@@ -1,3 +1,5 @@
+import { COVER_LETTERS_ENABLED } from "@/lib/constants/features";
+
 export type CountryOption = {
   code: string;
   name: string;
@@ -60,11 +62,15 @@ export const mockCareerGoals = [
     title: "Apply internationally",
     description: "Formats that work across markets.",
   },
-  {
-    id: "cover-letters" as const,
-    title: "Generate cover letters",
-    description: "Role-specific letters in your voice.",
-  },
+  ...(COVER_LETTERS_ENABLED
+    ? [
+        {
+          id: "cover-letters" as const,
+          title: "Generate cover letters",
+          description: "Role-specific letters in your voice.",
+        },
+      ]
+    : []),
   {
     id: "interview-prep" as const,
     title: "Interview preparation",
@@ -136,11 +142,15 @@ export const mockAiPreferences = [
     title: "Improve readability",
     description: "Tighten long sentences and clutter.",
   },
-  {
-    key: "createCoverLetters" as const,
-    title: "Create cover letters",
-    description: "Assist with letter drafts by role.",
-  },
+  ...(COVER_LETTERS_ENABLED
+    ? [
+        {
+          key: "createCoverLetters" as const,
+          title: "Create cover letters",
+          description: "Assist with letter drafts by role.",
+        },
+      ]
+    : []),
 ];
 
 export const mockEmploymentStatuses = [

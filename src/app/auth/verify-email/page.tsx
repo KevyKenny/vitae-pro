@@ -13,6 +13,7 @@ import {
 } from "@/features/auth/components";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { authErrorMessage } from "@/lib/auth/errors";
+import { getAuthRedirectOrigin } from "@/lib/auth/redirect-origin";
 import { createClient } from "@/lib/supabase/client";
 
 function VerifyEmailContent() {
@@ -38,7 +39,7 @@ function VerifyEmailContent() {
         type: "signup",
         email: target,
         options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback?next=/auth/transition`,
+          emailRedirectTo: `${getAuthRedirectOrigin(window.location.origin)}/auth/callback?next=/auth/transition`,
         },
       });
       if (error) throw error;

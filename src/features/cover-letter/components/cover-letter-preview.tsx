@@ -1,18 +1,15 @@
 "use client";
 
 import { motion, AnimatePresence } from "framer-motion";
-import { Minus, Plus, Printer } from "lucide-react";
+import { Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CoverLetterDocumentView } from "@/components/document";
 import { useCoverLetter } from "@/features/cover-letter/context/cover-letter-context";
-import { useCoverLetterExport } from "@/features/export/hooks/use-cover-letter-export";
 import { letterTemplates } from "@/mocks/cover-letter-builder";
 import { cn } from "@/lib/utils";
 
 export function CoverLetterPreview({ className }: { className?: string }) {
-  const { document, zoom, setZoom, setTemplate, setTemplatesOpen } =
-    useCoverLetter();
-  const { printCoverLetter } = useCoverLetterExport();
+  const { document, zoom, setZoom, setTemplate } = useCoverLetter();
   const template = letterTemplates.find((t) => t.id === document.templateId);
   const scale = zoom / 100;
 
@@ -27,7 +24,7 @@ export function CoverLetterPreview({ className }: { className?: string }) {
         <div className="min-w-0">
           <h2 className="text-sm font-semibold text-ink">Preview</h2>
           <p className="truncate text-[0.72rem] text-ink-faint">
-            {template?.name ?? "Template"} · A4 · Page 1 of 1
+            {template?.name ?? "Template"} · A4
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
@@ -53,26 +50,6 @@ export function CoverLetterPreview({ className }: { className?: string }) {
             onClick={() => setZoom(Math.min(130, zoom + 10))}
           >
             <Plus className="size-3.5" />
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            shape="soft"
-            className="hidden rounded-[8px] sm:inline-flex"
-            onClick={() => setTemplatesOpen(true)}
-          >
-            Template
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon-sm"
-            shape="soft"
-            aria-label="Print"
-            onClick={() => printCoverLetter(document.id, document)}
-          >
-            <Printer className="size-3.5" />
           </Button>
         </div>
       </div>

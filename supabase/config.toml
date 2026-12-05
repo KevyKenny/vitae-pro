@@ -43,8 +43,13 @@ file_size_limit = "50MiB"
 
 [auth]
 enabled = true
-site_url = "http://127.0.0.1:3000"
-additional_redirect_urls = ["http://localhost:3000/**", "http://127.0.0.1:3000/**"]
+# Keep in sync with the origin users actually open (localhost vs 127.0.0.1).
+# Mismatched hosts break PKCE recovery cookies and surface otp_expired errors.
+site_url = "http://localhost:3000"
+additional_redirect_urls = [
+  "http://localhost:3000/**",
+  "http://127.0.0.1:3000/**",
+]
 jwt_expiry = 3600
 enable_signup = true
 enable_anonymous_sign_ins = false
@@ -53,6 +58,14 @@ enable_anonymous_sign_ins = false
 enable_signup = true
 double_confirm_changes = true
 enable_confirmations = false
+
+[auth.email.template.recovery]
+subject = "Reset your VitatePro password"
+content_path = "./templates/recovery.html"
+
+[auth.email.template.confirmation]
+subject = "Confirm your VitatePro email"
+content_path = "./templates/confirmation.html"
 
 [analytics]
 enabled = false

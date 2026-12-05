@@ -62,8 +62,6 @@ export {
   mockCvPreferences,
   mockAppearancePreferences,
   mockNotificationPreferences,
-  mockSecuritySessions,
-  mockLoginHistory,
   mockBillingState,
   subscriptionPlans,
 } from "./settings";

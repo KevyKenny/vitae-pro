@@ -7,16 +7,14 @@ export const SITE_URL = (
 export const SITE_NAME = APP_NAME;
 export const SITE_TAGLINE = APP_TAGLINE;
 
-export const DEFAULT_TITLE = `${SITE_NAME} — AI CV & Cover Letter Builder`;
+export const DEFAULT_TITLE = `${SITE_NAME} — AI CV Builder`;
 export const DEFAULT_DESCRIPTION =
   "Create a professional CV for free with AI assistance. Pay $1.99 to download for 14 days, then $6/month.";
 
 export const DEFAULT_KEYWORDS = [
   "CV builder",
   "resume builder",
-  "cover letter generator",
   "AI resume",
-  "AI cover letter",
   "career tools",
   "VitatePro",
   "professional CV templates",

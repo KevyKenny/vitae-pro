@@ -37,7 +37,7 @@ export const privacySections: LegalSectionData[] = [
     blocks: [
       {
         type: "paragraph",
-        text: "VitatePro (“we”, “us”, or “our”) builds an AI-powered CV and cover letter assistant. This Privacy Policy explains what we collect, how we use it, and the choices you have. We value transparency and responsible handling of career data — your documents are personal, and we treat them that way.",
+        text: "VitatePro (“we”, “us”, or “our”) builds an AI-powered CV assistant. This Privacy Policy explains what we collect, how we use it, and the choices you have. We value transparency and responsible handling of career data — your documents are personal, and we treat them that way.",
       },
       {
         type: "callout",
@@ -60,7 +60,6 @@ export const privacySections: LegalSectionData[] = [
         items: [
           "Account information — name, email, password (hashed), and profile details",
           "CV content — experience, education, skills, and other resume data you enter",
-          "Cover letters — drafts and job context you provide for generation",
           "Usage analytics — feature usage, performance metrics, and product diagnostics",
           "Device information — browser type, OS, and approximate location derived from IP",
           "Support requests — messages and attachments you send to our team",
@@ -80,7 +79,7 @@ export const privacySections: LegalSectionData[] = [
         type: "list",
         items: [
           "Create, store, and export CVs",
-          "Generate AI suggestions and cover letters",
+          "Generate AI suggestions for your CV",
           "Improve platform performance and reliability",
           "Provide customer support",
           "Protect security and prevent abuse",
@@ -101,7 +100,7 @@ export const privacySections: LegalSectionData[] = [
     blocks: [
       {
         type: "paragraph",
-        text: "When you use AI features, relevant content may be processed by AI models to generate professional summaries, CV improvements, cover letters, grammar edits, and achievement suggestions.",
+        text: "When you use AI features, relevant content may be processed by AI models to generate professional summaries, CV improvements, grammar edits, and achievement suggestions.",
       },
       {
         type: "paragraph",
@@ -188,7 +187,7 @@ export const privacySections: LegalSectionData[] = [
           "Access the personal data we hold about you",
           "Update inaccurate information",
           "Delete your account and associated data",
-          "Export your CV and cover letter content",
+          "Export your CV content",
           "Withdraw consent where processing is consent-based",
         ],
       },

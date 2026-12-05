@@ -7,6 +7,7 @@ import { DocResolvedLink } from "@/components/document/document-links";
 import {
   createBlockBuilder,
   nextId,
+  orderSectionsByDocument,
   pushBlock,
   sectionTitle,
   sectionVisible,
@@ -18,10 +19,16 @@ import {
 } from "@/components/document/templates/block-builder-utils";
 import {
   DocExternalLinkIcon,
+  DocSubjectTableHeader,
+  DocSubjectTableRow,
   educationEntryParts,
   experienceHeadingParts,
   shortenDateLabel,
 } from "@/components/document/templates/entries";
+import {
+  chunkItems,
+  DocTwoColGrid,
+} from "@/components/document/templates/primitives";
 import { WholeWords } from "@/components/document/templates/whole-words";
 import { experienceBulletLines } from "@/features/cv-editor/components/experience/experience-preview";
 import type { CvDocument, CvSectionType } from "@/features/cv-editor/types";
@@ -55,7 +62,18 @@ type RowSpec = {
 };
 
 export type TimelineBlockOptions = {
+  /**
+   * Sections this template renders. Their order follows the editor's section
+   * rail; this list only breaks ties.
+   */
   sectionOrder?: TimelineSection[];
+  /**
+   * Template-owned rendering for a section, emitted at its rail position.
+   * Return `false` to fall back to the built-in timeline rendering.
+   */
+  sectionRenderers?: Partial<
+    Record<TimelineSection, (state: BlockBuilderState) => boolean | void>
+  >;
   preferTemplateLabels?: boolean;
   /** Compact (tpl_5) draws a square on the rule; the form layout does not. */
   showMarkers?: boolean;
@@ -251,12 +269,6 @@ function Bullet({ text }: { text: string }) {
   );
 }
 
-function chunk<T>(items: T[], size: number): T[][] {
-  const out: T[][] = [];
-  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
-  return out;
-}
-
 /**
  * Technical skills read as a wrapped keyword line so the section closes in two
  * or three rows. The separator carries a leading no-break space so a line can
@@ -274,24 +286,6 @@ function SkillFlow({ items }: { items: string[] }) {
         </Fragment>
       ))}
     </p>
-  );
-}
-
-function GridRow({
-  cells,
-  variant,
-}: {
-  cells: string[];
-  variant: "skill" | "quality";
-}) {
-  return (
-    <div className={cn("tpl-tl-grid", `tpl-tl-grid--${variant}`)}>
-      {cells.map((cell) => (
-        <span key={cell} className="tpl-tl-grid-cell">
-          {cell}
-        </span>
-      ))}
-    </div>
   );
 }
 
@@ -329,8 +323,63 @@ export function buildTimelineBlocks(
     opts: Pick<Parameters<typeof appendSection>[1], "heading" | "dated" | "rows">,
   ) => appendSection(state, { ...opts, showMarkers, undatedFullWidth });
 
-  for (const type of order) {
+  const slots = orderSectionsByDocument(document, order, {
+    follows: { qualities: "skills" },
+  });
+
+  for (const slot of slots) {
+    if (slot.kind === "custom") {
+      const section = slot.section;
+      if (!section.visible) continue;
+      if (!section.content?.trim() || isBlankHtml(section.content)) continue;
+      addSection({
+        heading: section.label || SECTION_LABELS.custom,
+        dated: false,
+        rows: splitHtmlBlocks(section.content).map((part, index) => ({
+          key: `tl-custom-${section.id}-${index}`,
+          kind: "custom-html" as const,
+          body: (
+            <div
+              className="tpl-tl-html"
+              dangerouslySetInnerHTML={{ __html: part }}
+            />
+          ),
+        })),
+      });
+      continue;
+    }
+
+    const type = slot.type;
+    const override = options.sectionRenderers?.[type];
+    if (override && override(state) !== false) continue;
+
     switch (type) {
+      case "summary": {
+        const summary = document.summary?.trim();
+        if (!sectionVisible(document, "summary") || !summary) break;
+        addSection({
+          heading: labeled(
+            document,
+            "summary",
+            SECTION_LABELS.summary,
+            preferLabels,
+          ),
+          dated: false,
+          rows: [
+            {
+              key: "tl-summary",
+              kind: "paragraph",
+              body: (
+                <div className="tpl-tl-html">
+                  <p>{summary}</p>
+                </div>
+              ),
+            },
+          ],
+        });
+        break;
+      }
+
       case "education": {
         if (!sectionVisible(document, "education")) break;
         const rows: RowSpec[] = [];
@@ -343,7 +392,10 @@ export function buildTimelineBlocks(
             marker: true,
             lead: true,
             keepWithNext:
-              parts.bullets.length > 0 || Boolean(parts.descriptionHtml),
+              parts.bullets.length > 0 ||
+              Boolean(parts.descriptionHtml) ||
+              parts.subjects.length > 0 ||
+              Boolean(parts.verificationUrl),
             aside: parts.date ? (
               <p className="tpl-tl-date">{shortenDateLabel(parts.date)}</p>
             ) : undefined,
@@ -355,6 +407,10 @@ export function buildTimelineBlocks(
                 key: `tl-edu-d-${entry.id}-${index}`,
                 kind: "education-table-row",
                 groupId: entry.id,
+                keepWithNext:
+                  parts.bullets.length > 0 ||
+                  parts.subjects.length > 0 ||
+                  Boolean(parts.verificationUrl),
                 body: (
                   <div
                     className="tpl-tl-html"
@@ -369,21 +425,37 @@ export function buildTimelineBlocks(
               key: `tl-edu-b-${entry.id}-${index}`,
               kind: "education-table-row",
               groupId: entry.id,
+              keepWithNext:
+                index < parts.bullets.length - 1 ||
+                parts.subjects.length > 0 ||
+                Boolean(parts.verificationUrl),
               body: <Bullet text={bullet} />,
             });
           });
           if (parts.subjects.length > 0) {
             rows.push({
-              key: `tl-edu-s-${entry.id}`,
-              kind: "education-table-row",
+              key: `tl-edu-th-${entry.id}`,
+              kind: "education-table-header",
               groupId: entry.id,
-              body: (
-                <Bullet
-                  text={parts.subjects
-                    .map((s) => `${s.name}: ${s.grade}`)
-                    .join(", ")}
-                />
-              ),
+              keepWithNext: true,
+              body: <DocSubjectTableHeader variant="tpl" />,
+            });
+            parts.subjects.forEach((subject, index) => {
+              rows.push({
+                key: `tl-edu-tr-${entry.id}-${subject.id}`,
+                kind: "education-table-row",
+                groupId: entry.id,
+                keepWithNext:
+                  index < parts.subjects.length - 1 ||
+                  Boolean(parts.verificationUrl),
+                body: (
+                  <DocSubjectTableRow
+                    name={subject.name}
+                    grade={subject.grade}
+                    variant="tpl"
+                  />
+                ),
+              });
             });
           }
           if (parts.verificationUrl) {
@@ -472,13 +544,13 @@ export function buildTimelineBlocks(
           ),
           dated: false,
           rows: skillsAsGrid
-            ? chunk(technical, 2).map((pair, index) => ({
+            ? chunkItems(technical, 2).map((pair, index) => ({
                 key: `tl-skill-${index}`,
                 kind: "skills-group" as const,
                 lead: true,
-                body: <GridRow cells={pair} variant="skill" />,
+                body: <DocTwoColGrid cells={pair} variant="skill" />,
               }))
-            : chunk(technical, 24).map((group, index) => ({
+            : chunkItems(technical, 24).map((group, index) => ({
                 key: `tl-skill-${index}`,
                 kind: "skills-group" as const,
                 body: <SkillFlow items={group} />,
@@ -492,11 +564,11 @@ export function buildTimelineBlocks(
         addSection({
           heading: "Qualities",
           dated: false,
-          rows: chunk(softSkillItems(document), 2).map((pair, index) => ({
+          rows: chunkItems(softSkillItems(document), 2).map((pair, index) => ({
             key: `tl-quality-${index}`,
             kind: "skills-group",
             lead: true,
-            body: <GridRow cells={pair} variant="quality" />,
+            body: <DocTwoColGrid cells={pair} variant="quality" />,
           })),
         });
         break;
@@ -580,11 +652,11 @@ export function buildTimelineBlocks(
             preferLabels,
           ),
           dated: false,
-          rows: chunk(labels, 2).map((pair, index) => ({
+          rows: chunkItems(labels, 2).map((pair, index) => ({
             key: `tl-lang-${index}`,
             kind: "skills-group",
             lead: true,
-            body: <GridRow cells={pair} variant="skill" />,
+            body: <DocTwoColGrid cells={pair} variant="skill" />,
           })),
         });
         break;
@@ -646,25 +718,6 @@ export function buildTimelineBlocks(
       default:
         break;
     }
-  }
-
-  for (const section of document.sections) {
-    if (section.type !== "custom" || !section.visible) continue;
-    if (!section.content?.trim() || isBlankHtml(section.content)) continue;
-    addSection({
-      heading: section.label || SECTION_LABELS.custom,
-      dated: false,
-      rows: splitHtmlBlocks(section.content).map((part, index) => ({
-        key: `tl-custom-${section.id}-${index}`,
-        kind: "custom-html" as const,
-        body: (
-          <div
-            className="tpl-tl-html"
-            dangerouslySetInnerHTML={{ __html: part }}
-          />
-        ),
-      })),
-    });
   }
 
   return state.blocks;

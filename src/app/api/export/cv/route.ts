@@ -82,6 +82,6 @@ export async function POST(request: Request) {
       );
     }
     console.error("[export cv]", error);
-    return exportError("Could not generate your CV PDF. Please try Print instead.", 500);
+    return exportError("Could not generate your CV PDF. Please try again.", 500);
   }
 }

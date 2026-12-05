@@ -703,18 +703,23 @@ export function EditorProvider({
   }
 
   if (loadState === "error" || !value) {
+    const permissionDenied = /permission|access|not have/i.test(
+      loadError ?? "",
+    );
     return (
       <div className="flex min-h-dvh items-center justify-center bg-paper p-6">
         <EmptyState
           icon={FileQuestion}
-          title="CV unavailable"
+          title={permissionDenied ? "This CV isn’t yours to edit" : "CV unavailable"}
           description={
-            loadError ??
-            "This CV could not be loaded. It may have been deleted or you may not have access."
+            permissionDenied
+              ? "Only the owner can edit this document. Create your own CV in a few steps — free to start."
+              : (loadError ??
+                "This CV could not be loaded. It may have been deleted or you may not have access.")
           }
-          actionLabel="Back to My CVs"
+          actionLabel={permissionDenied ? "Create my CV" : "Back to My CVs"}
           onAction={() => {
-            window.location.href = "/cvs";
+            window.location.href = permissionDenied ? "/create-cv" : "/cvs";
           }}
           className="max-w-md"
         />

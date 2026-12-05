@@ -156,54 +156,64 @@ export function RecentCvs() {
               whileHover={{ backgroundColor: "var(--paper-dim)" }}
               className="-mx-2 rounded-[10px] px-2"
             >
-              <div className="flex items-center gap-3.5 py-3.5">
-                <div
-                  className="relative h-[50px] w-[38px] shrink-0 overflow-hidden rounded-[5px] border border-line bg-paper-dim"
-                  aria-hidden
-                >
-                  <span className="absolute top-2 right-1.5 left-1.5 h-0.5 rounded bg-emerald/50" />
-                  <span className="absolute top-4 right-2 left-1.5 h-0.5 rounded bg-line-strong" />
-                  <span className="absolute top-6 right-3 left-1.5 h-0.5 rounded bg-line-strong" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="truncate text-[0.9rem] font-semibold text-ink">
-                      {cv.title}
-                    </p>
-                    {cv.isDefault ? (
-                      <Badge variant="gold">Default</Badge>
-                    ) : null}
-                    <Badge variant="outline">{cv.completion ?? 0}%</Badge>
-                    <Badge variant="outline">{cv.status}</Badge>
+              <div className="flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center sm:gap-3.5">
+                <div className="flex min-w-0 flex-1 items-center gap-3.5">
+                  <div
+                    className="relative h-[50px] w-[38px] shrink-0 overflow-hidden rounded-[5px] border border-line bg-paper-dim"
+                    aria-hidden
+                  >
+                    <span className="absolute top-2 right-1.5 left-1.5 h-0.5 rounded bg-emerald/50" />
+                    <span className="absolute top-4 right-2 left-1.5 h-0.5 rounded bg-line-strong" />
+                    <span className="absolute top-6 right-3 left-1.5 h-0.5 rounded bg-line-strong" />
                   </div>
-                  <p className="mt-0.5 text-[0.78rem] text-ink-faint">
-                    Edited {formatRelativeTime(cv.updatedAt)} · {cv.templateName}
-                    {cv.targetRole ? ` · ${cv.targetRole}` : ""}
-                  </p>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="truncate text-[0.9rem] font-semibold text-ink">
+                        {cv.title}
+                      </p>
+                      {cv.isDefault ? (
+                        <Badge variant="gold">Default</Badge>
+                      ) : null}
+                      <Badge variant="outline">{cv.completion ?? 0}%</Badge>
+                      <Badge variant="outline">{cv.status}</Badge>
+                    </div>
+                    <p className="mt-0.5 text-[0.78rem] text-ink-faint">
+                      Edited {formatRelativeTime(cv.updatedAt)} · {cv.templateName}
+                      {cv.targetRole ? ` · ${cv.targetRole}` : ""}
+                    </p>
+                  </div>
+                  {cv.score != null ? (
+                    <span className="hidden rounded-[6px] bg-emerald-wash px-2.5 py-1 font-mono text-[0.85rem] text-emerald sm:inline">
+                      {cv.score}
+                    </span>
+                  ) : null}
                 </div>
-                {cv.score != null ? (
-                  <span className="hidden rounded-[6px] bg-emerald-wash px-2.5 py-1 font-mono text-[0.85rem] text-emerald sm:inline">
-                    {cv.score}
-                  </span>
-                ) : null}
-                <Button asChild size="sm" shape="soft" variant="outline">
-                  <Link href={`/cvs/${cv.id}/edit`}>
-                    {(cv.completion ?? 0) >= 80 ? "Open" : "Continue"}
-                  </Link>
-                </Button>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      shape="soft"
-                      disabled={busyId === cv.id}
-                      aria-label={`Actions for ${cv.title}`}
-                    >
-                      <MoreHorizontal className="size-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
+                <div className="flex w-full items-center gap-2 sm:w-auto sm:shrink-0">
+                  <Button
+                    asChild
+                    size="sm"
+                    shape="soft"
+                    variant="outline"
+                    className="h-10 flex-1 rounded-[8px] sm:h-9 sm:flex-none"
+                  >
+                    <Link href={`/cvs/${cv.id}/edit`}>
+                      {(cv.completion ?? 0) >= 80 ? "Open" : "Continue"}
+                    </Link>
+                  </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        shape="soft"
+                        className="h-10 w-10 shrink-0 rounded-[8px] sm:h-9 sm:w-9"
+                        disabled={busyId === cv.id}
+                        aria-label={`Actions for ${cv.title}`}
+                      >
+                        <MoreHorizontal className="size-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     <DropdownMenuItem asChild>
                       <Link href={`/cvs/${cv.id}/edit`}>
@@ -238,7 +248,8 @@ export function RecentCvs() {
                       Delete
                     </DropdownMenuItem>
                   </DropdownMenuContent>
-                </DropdownMenu>
+                  </DropdownMenu>
+                </div>
               </div>
             </motion.li>
           ))}

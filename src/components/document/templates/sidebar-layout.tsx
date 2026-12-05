@@ -5,13 +5,13 @@ import type { CvDocument } from "@/features/cv-editor/types";
 import type { TemplateRenderContext } from "@/lib/templates/definitions/types";
 import {
   buildContactIconItems,
-  DocGroupedSkills,
   DocSectionHeading,
 } from "@/components/document/templates/primitives";
 import { groupedSkills } from "@/features/cv-editor/constants/skills";
 import {
   createBlockBuilder,
   nextId,
+  orderSectionsByDocument,
   pushBlock,
   softSkillItems,
   type BlockBuilderState,
@@ -119,6 +119,33 @@ export function appendSidebarBlocks(
     });
   }
 
+  const emitters = {
+    personal: () => appendSidebarPersonal(state, document, personalLabel, withIcons),
+    skills: () =>
+      appendSidebarSkills(state, document, {
+        ...options,
+        skillsLabel,
+        groupSkills,
+        flatSkillList,
+        skillCategoryIds,
+      }),
+    qualities: () => appendSidebarQualities(state, document, qualitiesLabel),
+  };
+  for (const slot of orderSectionsByDocument(
+    document,
+    ["personal", "skills", "qualities"] as const,
+    { follows: { qualities: "skills" }, includeCustom: false },
+  )) {
+    if (slot.kind === "section") emitters[slot.type]();
+  }
+}
+
+function appendSidebarPersonal(
+  state: BlockBuilderState,
+  document: CvDocument,
+  personalLabel: string,
+  withIcons: boolean,
+) {
   const contactItems = buildContactIconItems(document.personal);
   if (document.personal.fullName || contactItems.length > 0) {
     pushBlock(state, {
@@ -163,7 +190,18 @@ export function appendSidebarBlocks(
       });
     });
   }
+}
 
+function appendSidebarSkills(
+  state: BlockBuilderState,
+  document: CvDocument,
+  options: SidebarBlockOptions & {
+    skillsLabel: string;
+    groupSkills: boolean;
+    flatSkillList: boolean;
+  },
+) {
+  const { skillsLabel, groupSkills, flatSkillList, skillCategoryIds } = options;
   const allowedSkillCategories = skillCategoryIds
     ? new Set(skillCategoryIds)
     : null;
@@ -200,34 +238,56 @@ export function appendSidebarBlocks(
           render: () => <p className="tpl-skill-line">{name}</p>,
         });
       });
+    } else if (groupSkills) {
+      for (const group of skillGroups) {
+        const label = (
+          options.skillGroupLabel?.(group) ?? group.label
+        ).trim();
+        if (label) {
+          pushBlock(state, {
+            id: nextId(state, `sidebar-skill-label-${group.id}`),
+            kind: "section-title",
+            region: "sidebar",
+            orphanGuard: true,
+            keepWithNext: true,
+            render: () => (
+              <p className="tpl-skill-group-label">{label.toUpperCase()}</p>
+            ),
+          });
+        }
+        group.skills.forEach((skill, index) => {
+          pushBlock(state, {
+            id: nextId(state, `sidebar-skill-${group.id}-${index}`),
+            kind: "skills-group",
+            region: "sidebar",
+            render: () => (
+              <p className="tpl-skill-bullet-item">{skill.name}</p>
+            ),
+          });
+        });
+      }
     } else {
       for (const group of skillGroups) {
         pushBlock(state, {
           id: nextId(state, `sidebar-skill-${group.id}`),
           kind: "skills-group",
           region: "sidebar",
-          render: () =>
-            groupSkills ? (
-              <DocGroupedSkills
-                groups={[
-                  {
-                    label: (
-                      options.skillGroupLabel?.(group) ?? group.label
-                    ).toUpperCase(),
-                    skills: group.skills.map((s) => s.name),
-                  },
-                ]}
-              />
-            ) : (
-              <p className="tpl-skill-group-items">
-                {group.skills.map((s) => s.name).join(", ")}
-              </p>
-            ),
+          render: () => (
+            <p className="tpl-skill-group-items">
+              {group.skills.map((s) => s.name).join(", ")}
+            </p>
+          ),
         });
       }
     }
   }
+}
 
+function appendSidebarQualities(
+  state: BlockBuilderState,
+  document: CvDocument,
+  qualitiesLabel: string,
+) {
   const qualities = softSkillItems(document);
   if (qualities.length > 0) {
     pushBlock(state, {
@@ -298,12 +358,20 @@ export function SidebarPanel({
       {skillGroups.length > 0 ? (
         <>
           <DocSectionHeading title="Skills" variant="sidebar" />
-          <DocGroupedSkills
-            groups={skillGroups.map((group) => ({
-              label: group.label.toUpperCase(),
-              skills: group.skills.map((s) => s.name),
-            }))}
-          />
+          {skillGroups.map((group) => (
+            <div key={group.id} className="tpl-skill-group">
+              {group.label ? (
+                <p className="tpl-skill-group-label">
+                  {group.label.toUpperCase()}
+                </p>
+              ) : null}
+              {group.skills.map((skill) => (
+                <p key={skill.id ?? skill.name} className="tpl-skill-bullet-item">
+                  {skill.name}
+                </p>
+              ))}
+            </div>
+          ))}
         </>
       ) : null}
       {qualities.length > 0 ? (

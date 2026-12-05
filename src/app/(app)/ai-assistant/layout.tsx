@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "AI Assistant",
-  description: "Career coaching suggestions for your CVs and cover letters.",
+  description: "Career coaching suggestions for your CVs.",
 };
 
 export default function AiAssistantLayout({

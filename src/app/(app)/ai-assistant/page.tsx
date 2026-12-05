@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { mockAISuggestions } from "@/mocks";
 import { useDemoMode } from "@/features/demo/demo-mode-context";
+import { COVER_LETTERS_ENABLED } from "@/lib/constants/features";
 
 export default function AiAssistantPage() {
   const { isDemo, enableDemo } = useDemoMode();
@@ -17,7 +18,11 @@ export default function AiAssistantPage() {
     <PageContainer>
       <PageHeader
         title="AI Assistant"
-        description="Your career coach surfaces across the CV and cover letter editors. This hub lists active suggestions."
+        description={
+          COVER_LETTERS_ENABLED
+            ? "Your career coach surfaces across the CV and cover letter editors. This hub lists active suggestions."
+            : "Your career coach surfaces across the CV editor. This hub lists active suggestions."
+        }
         actions={
           <div className="flex flex-wrap gap-2">
             {!isDemo ? (
@@ -39,7 +44,9 @@ export default function AiAssistantPage() {
 
       <div className="mb-6 grid gap-3 sm:grid-cols-3">
         <QuickLink href="/cvs/cv_1/edit" icon={FileText} label="Improve CV" />
-        <QuickLink href="/cover-letter" icon={Mail} label="Cover letter AI" />
+        {COVER_LETTERS_ENABLED ? (
+          <QuickLink href="/cover-letter" icon={Mail} label="Cover letter AI" />
+        ) : null}
         <QuickLink href="/settings/ai" icon={Settings2} label="AI preferences" />
       </div>
 

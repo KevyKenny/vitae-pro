@@ -15,6 +15,12 @@ export function authErrorMessage(error: unknown, fallback?: string): string {
   ) {
     return "We couldn't sign you in with those details. Please check your email and password and try again.";
   }
+  if (
+    normalized.includes("same password") ||
+    normalized.includes("should be different")
+  ) {
+    return "Choose a password different from your current one.";
+  }
   if (normalized.includes("email not confirmed")) {
     return "Please verify your email before signing in. Check your inbox for the confirmation link.";
   }

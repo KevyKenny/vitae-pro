@@ -2,18 +2,10 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { FilePlus2, Sparkles, Upload } from "lucide-react";
+import { FilePlus2, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { ProgressStepper } from "@/features/onboarding/components/progress-stepper";
 import { useCreateCvFlow } from "@/features/cv-creation/hooks/use-create-cv-flow";
 import type { CreateCvMethod } from "@/features/cv-creation/types";
@@ -23,7 +15,7 @@ import { parseEditorStyle } from "@/lib/templates/mappers";
 import {
   SELECTED_TEMPLATE_STORAGE_KEY,
 } from "@/lib/constants/pricing";
-import { editorTemplates } from "@/mocks/cv-editor";
+import { editorTemplateLabel } from "@/lib/cvs/defaults";
 import { cn } from "@/lib/utils";
 import { LoadingSkeleton } from "@/components/shared/loading-skeleton";
 
@@ -44,7 +36,6 @@ function CvCreationPageInner() {
   const { creating, startCreation } = useCreateCvFlow();
   const [targetRole, setTargetRole] = useState("");
   const [targetIndustry, setTargetIndustry] = useState("");
-  const [importOpen, setImportOpen] = useState(false);
 
   const templateKey = useMemo(() => {
     const fromQuery = searchParams.get("template");
@@ -52,23 +43,20 @@ function CvCreationPageInner() {
     return readStoredTemplate();
   }, [searchParams]);
 
-  const selectedTemplate = editorTemplates.find((t) => t.id === templateKey);
+  const selectedTemplateName = templateKey
+    ? editorTemplateLabel(templateKey)
+    : null;
 
   useEffect(() => {
     if (authLoading) return;
     if (user) return;
     const next = searchParams.get("template")
-      ? `/cvs/new?template=${searchParams.get("template")}`
-      : "/cvs/new";
+      ? `/create-cv?template=${searchParams.get("template")}`
+      : "/create-cv";
     router.replace(`/auth/sign-in?redirect=${encodeURIComponent(next)}`);
   }, [authLoading, router, searchParams, user]);
 
-  async function handleCreate(method: CreateCvMethod) {
-    if (method === "import") {
-      setImportOpen(true);
-      return;
-    }
-
+  async function handleCreate(method: Exclude<CreateCvMethod, "import">) {
     const { id } = await startCreation({
       method,
       templateKey: templateKey,
@@ -112,9 +100,9 @@ function CvCreationPageInner() {
           professional CV. No experience yet? Add education, attachment, or
           skills instead.
         </p>
-        {selectedTemplate ? (
+        {selectedTemplateName ? (
           <p className="mt-3 rounded-[10px] bg-emerald-wash px-3 py-2 text-sm font-medium text-emerald">
-            Template: {selectedTemplate.name}
+            Template: {selectedTemplateName}
           </p>
         ) : null}
 
@@ -164,27 +152,17 @@ function CvCreationPageInner() {
             disabled={creating}
             onClick={() => void handleCreate("scratch")}
           />
-          <MethodCard
-            icon={Upload}
-            title="Import existing CV"
-            description="Upload a PDF or Word file — coming soon."
-            cta="Import CV"
-            disabled={creating}
-            onClick={() => void handleCreate("import")}
-          />
         </div>
 
         <Button
           type="button"
           variant="ghost"
           className="mt-6 text-ink-soft"
-          onClick={() => router.push("/dashboard")}
+          onClick={() => router.push("/cvs")}
         >
-          Back to dashboard
+          Back to My CVs
         </Button>
       </div>
-
-      <ImportCvDialog open={importOpen} onOpenChange={setImportOpen} />
     </div>
   );
 }
@@ -253,39 +231,3 @@ function MethodCard({
   );
 }
 
-function ImportCvDialog({
-  open,
-  onOpenChange,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>Import your CV</DialogTitle>
-          <DialogDescription>
-            CV import is coming soon. You can start guided creation now and
-            paste sections from your existing CV.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="space-y-3">
-          <Label htmlFor="import-note">Paste text from your CV (optional)</Label>
-          <Textarea
-            id="import-note"
-            placeholder="Paste content here to reference while building…"
-            className="min-h-28 bg-paper"
-            disabled
-          />
-          <p className="text-xs text-ink-faint">
-            Automatic PDF/Word parsing will be added in a future update.
-          </p>
-          <Button type="button" shape="soft" onClick={() => onOpenChange(false)}>
-            Close
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}

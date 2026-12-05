@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCreateCv } from "@/features/cv-editor/hooks/use-create-cv";
+import { COVER_LETTERS_ENABLED } from "@/lib/constants/features";
 
 const actions = [
   {
@@ -19,21 +20,25 @@ const actions = [
     description: "Guided setup or start from scratch — we help at every step.",
     cta: "Create CV",
     icon: FilePlus2,
-    onClick: "create",
+    onClick: "create" as const,
   },
-  {
-    id: "qa_letter",
-    title: "Generate Cover Letter",
-    description: "Match tone to a target role in a few guided prompts.",
-    href: "/cover-letter",
-    cta: "Generate",
-    icon: Mail,
-  },
+  ...(COVER_LETTERS_ENABLED
+    ? [
+        {
+          id: "qa_letter",
+          title: "Generate Cover Letter",
+          description: "Match tone to a target role in a few guided prompts.",
+          href: "/cover-letters",
+          cta: "Generate",
+          icon: Mail,
+        },
+      ]
+    : []),
   {
     id: "qa_import",
     title: "Import Existing CV",
     description: "Upload a PDF or Word draft — import parsing coming soon.",
-    href: "/cvs/new",
+    href: "/create-cv",
     cta: "Learn more",
     icon: FileUp,
   },
@@ -45,7 +50,7 @@ const actions = [
     cta: "Browse",
     icon: LayoutTemplate,
   },
-] as const;
+];
 
 export function DashboardQuickActions() {
   const { creating, createAndOpen } = useCreateCv();

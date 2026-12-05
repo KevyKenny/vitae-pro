@@ -1,20 +1,17 @@
 "use client";
 
-import { Camera, UserRound } from "lucide-react";
+import { UserRound } from "lucide-react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
 import type { SettingsProfile } from "@/features/settings/types";
 
 export function ProfileHeader({
   profile,
   onEdit,
-  onChangePhoto,
 }: {
   profile: SettingsProfile;
   onEdit?: () => void;
-  onChangePhoto?: () => void;
 }) {
   const initials = `${profile.firstName[0] ?? ""}${profile.lastName[0] ?? ""}`;
 
@@ -24,11 +21,20 @@ export function ProfileHeader({
       <div className="relative px-5 pb-5 sm:px-6">
         <div className="-mt-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex items-end gap-4">
-            <AvatarUploader
-              initials={initials}
-              photoUrl={profile.photoUrl}
-              onChangePhoto={onChangePhoto}
-            />
+            <div className="flex size-20 items-center justify-center overflow-hidden rounded-[18px] border-4 border-surface bg-emerald-wash text-emerald shadow-m sm:size-24">
+              {profile.photoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={profile.photoUrl}
+                  alt=""
+                  className="size-full object-cover"
+                />
+              ) : (
+                <span className="font-serif text-2xl font-semibold" aria-hidden>
+                  {initials || <UserRound className="size-8" />}
+                </span>
+              )}
+            </div>
             <div className="pb-1">
               <h2 className="font-serif text-2xl font-semibold text-ink">
                 {profile.firstName} {profile.lastName}
@@ -63,43 +69,6 @@ export function ProfileHeader({
           />
         </div>
       </div>
-    </div>
-  );
-}
-
-export function AvatarUploader({
-  initials,
-  photoUrl,
-  onChangePhoto,
-  className,
-}: {
-  initials: string;
-  photoUrl?: string;
-  onChangePhoto?: () => void;
-  className?: string;
-}) {
-  return (
-    <div className={cn("relative", className)}>
-      <div className="flex size-20 items-center justify-center overflow-hidden rounded-[18px] border-4 border-surface bg-emerald-wash text-emerald shadow-m sm:size-24">
-        {photoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={photoUrl} alt="" className="size-full object-cover" />
-        ) : (
-          <span className="font-serif text-2xl font-semibold" aria-hidden>
-            {initials || <UserRound className="size-8" />}
-          </span>
-        )}
-      </div>
-      <Button
-        type="button"
-        size="icon-sm"
-        shape="soft"
-        className="absolute -right-1 -bottom-1 rounded-full shadow-s"
-        aria-label="Change photo"
-        onClick={onChangePhoto}
-      >
-        <Camera className="size-3.5" />
-      </Button>
     </div>
   );
 }

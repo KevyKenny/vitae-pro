@@ -24,8 +24,7 @@ export function SettingsOverview() {
           Account settings
         </h1>
         <p className="mt-1.5 text-sm text-ink-soft">
-          Personalize how VitatePro coaches your career — profile, AI, CV
-          defaults, and billing in one place.
+          Manage your profile, appearance, security, and billing in one place.
         </p>
       </div>
 
@@ -54,7 +53,7 @@ export function SettingsOverview() {
             <EmptyState
               icon={UserRound}
               title="Incomplete profile"
-              description="Add links and career details so AI can personalize suggestions. Photo storage comes in a later phase."
+              description="Add links and career details so AI can personalize suggestions."
               actionLabel="Edit profile"
               onAction={() => {
                 router.push("/settings/profile");

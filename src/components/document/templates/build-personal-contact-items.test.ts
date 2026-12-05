@@ -1,5 +1,10 @@
+import { isValidElement, type ReactElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { buildPersonalContactItems } from "@/components/document/templates/primitives";
+import {
+  buildContactIconItems,
+  buildPersonalContactItems,
+} from "@/components/document/templates/primitives";
 import type { PersonalInfo } from "@/features/cv-editor/types";
 
 function basePersonal(overrides: Partial<PersonalInfo> = {}): PersonalInfo {
@@ -100,5 +105,94 @@ describe("buildPersonalContactItems", () => {
     const blog = items.find((item) => item.fieldLabel === "Blog");
     expect(blog?.label).toBe("blog.example.com");
     expect(blog?.href).toBe("https://blog.example.com/");
+  });
+
+  it("detects GitHub when the website field holds a github.com URL", () => {
+    const items = buildPersonalContactItems(
+      basePersonal({
+        portfolio: "https://github.com/KevyKenny",
+        fieldVisibility: { website: true },
+      }),
+    );
+
+    expect(
+      items.some(
+        (item) => item.platform === "github" && item.label === "github.com/KevyKenny",
+      ),
+    ).toBe(true);
+  });
+});
+
+describe("buildContactIconItems", () => {
+  it("assigns a GitHub brand icon for social, website, and custom GitHub links", () => {
+    const fromSocial = buildContactIconItems(
+      basePersonal({
+        socialLinks: ["https://github.com/from-social"],
+      }),
+    );
+    const fromWebsite = buildContactIconItems(
+      basePersonal({
+        portfolio: "https://github.com/from-website",
+        fieldVisibility: { website: true },
+      }),
+    );
+    const fromCustom = buildContactIconItems(
+      basePersonal({
+        customFields: [
+          { id: "1", label: "GitHub", value: "https://github.com/from-custom" },
+        ],
+      }),
+    );
+
+    for (const items of [fromSocial, fromWebsite, fromCustom]) {
+      const github = items.find((item) =>
+        String(item.label).toLowerCase().includes("from-"),
+      );
+      expect(github?.icon).toBeTruthy();
+      expect(isValidElement(github?.icon)).toBe(true);
+      const markup = renderToStaticMarkup(github?.icon as ReactElement);
+      expect(markup).toContain("tpl-brand-icon");
+      expect(markup).toContain('viewBox="0 0 24 24"');
+    }
+  });
+
+  it("omits redundant field labels when an icon is shown", () => {
+    const items = buildContactIconItems(
+      basePersonal({
+        customFields: [
+          { id: "1", label: "Github", value: "https://github.com/KevyKenny" },
+        ],
+      }),
+    );
+
+    const github = items.find((item) => item.href?.includes("github.com"));
+    expect(github?.label).toBe("github.com/KevyKenny");
+    expect(github?.label.toLowerCase()).not.toContain("github:");
+  });
+
+  it("keeps an icon on every personal-detail row", () => {
+    const items = buildContactIconItems(
+      basePersonal({
+        email: "a@b.com",
+        phone: "+123",
+        city: "Harare",
+        driversLicense: "BE",
+        linkedin: "linkedin.com/in/test",
+        portfolio: "example.com",
+        socialLinks: ["https://github.com/test"],
+        nationality: "Zimbabwean",
+        fieldVisibility: {
+          driversLicense: true,
+          website: true,
+          linkedin: true,
+          nationality: true,
+        },
+      }),
+    );
+
+    expect(items.length).toBeGreaterThan(5);
+    for (const item of items) {
+      expect(item.icon).toBeTruthy();
+    }
   });
 });

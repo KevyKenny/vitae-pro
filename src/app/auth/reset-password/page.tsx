@@ -45,8 +45,9 @@ export default function ResetPasswordPage() {
         password: values.password,
       });
       if (error) throw error;
+      await supabase.auth.signOut();
       toast.success("Password updated", {
-        description: "You can sign in with your new password.",
+        description: "Sign in with your new password.",
       });
       router.push("/auth/sign-in");
       router.refresh();

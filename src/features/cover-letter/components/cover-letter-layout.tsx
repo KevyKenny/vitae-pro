@@ -1,53 +1,33 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { JobInformationForm } from "@/features/cover-letter/components/job-information-form";
-import { CoverLetterEditor } from "@/features/cover-letter/components/cover-letter-editor";
+import { useState } from "react";
+import { CoverLetterWorkspace } from "@/features/cover-letter/components/cover-letter-workspace";
 import { CoverLetterPreview } from "@/features/cover-letter/components/cover-letter-preview";
 import { CoverLetterToolbar } from "@/features/cover-letter/components/cover-letter-toolbar";
 import { AIWritingPanel } from "@/features/cover-letter/components/ai-writing-panel";
-import { TemplateCard } from "@/features/cover-letter/components/template-card";
 import { useCoverLetter } from "@/features/cover-letter/context/cover-letter-context";
-import { letterTemplates } from "@/mocks/cover-letter-builder";
 import {
   Sheet,
   SheetContent,
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { MobileBottomBar } from "@/components/shared/mobile-bottom-bar";
-import { Download, Eye, LayoutTemplate, PencilLine, Sparkles } from "lucide-react";
-import { toast } from "sonner";
-import { EmptyState } from "@/components/shared/empty-state";
+import { Download, Eye, PencilLine, Sparkles } from "lucide-react";
+import { useCoverLetterExport } from "@/features/export/hooks/use-cover-letter-export";
 import { cn } from "@/lib/utils";
 
 type MobilePane = "edit" | "preview";
 
+/**
+ * Two-pane cover letter editor: 45% workspace | 55% preview on desktop.
+ * Mobile stacks vertically via Edit | Preview panes (workspace first).
+ */
 export function CoverLetterLayout() {
-  const {
-    previewOpen,
-    setPreviewOpen,
-    aiOpen,
-    setAiOpen,
-    templatesOpen,
-    setTemplatesOpen,
-    jobFormOpen,
-    setJobFormOpen,
-    document,
-    setTemplate,
-  } = useCoverLetter();
+  const { setPreviewOpen, aiOpen, setAiOpen, document } = useCoverLetter();
   const [mobilePane, setMobilePane] = useState<MobilePane>("edit");
-
-  useEffect(() => {
-    if (previewOpen) setMobilePane("preview");
-  }, [previewOpen]);
+  const { downloadCoverLetterPdf, status: exportStatus } = useCoverLetterExport();
 
   function selectPane(pane: MobilePane) {
     setMobilePane(pane);
@@ -58,32 +38,34 @@ export function CoverLetterLayout() {
     <div className="flex h-dvh min-w-0 flex-col bg-paper-dim">
       <CoverLetterToolbar onRequestPreview={() => selectPane("preview")} />
 
-      <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
-        <div className="hidden h-full w-[min(380px,36%)] shrink-0 border-r border-line bg-surface lg:block xl:w-[400px]">
-          <JobInformationForm />
-        </div>
-
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden xl:flex-row">
-          <div
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        <main
+          className={cn(
+            "grid min-h-0 min-w-0 flex-1",
+            "auto-rows-auto grid-cols-1 gap-0 overflow-hidden",
+            "lg:grid-cols-[45fr_55fr] lg:grid-rows-1 lg:gap-4 lg:p-4",
+          )}
+        >
+          <PanelShell
             className={cn(
-              "min-h-0 min-w-0 flex-1 overflow-hidden bg-surface",
-              "pb-mobile-bar xl:pb-0",
-              mobilePane !== "edit" && "hidden xl:flex xl:flex-col",
+              "min-h-0 lg:h-full",
+              mobilePane !== "edit" && "hidden lg:flex",
+              "pb-mobile-bar lg:pb-0",
             )}
           >
-            <CoverLetterEditor />
-          </div>
+            <CoverLetterWorkspace />
+          </PanelShell>
 
-          <div
+          <PanelShell
+            id="cover-letter-preview-panel"
             className={cn(
-              "min-h-0 min-w-0 flex-1 overflow-hidden bg-surface",
-              "pb-mobile-bar xl:border-l xl:border-line xl:pb-0 xl:max-w-[440px]",
-              mobilePane !== "preview" && "hidden xl:flex xl:flex-col",
+              "min-h-0 bg-paper-dim lg:h-full",
+              mobilePane !== "preview" && "hidden lg:flex",
             )}
           >
-            <CoverLetterPreview className="h-full border-l-0" />
-          </div>
-        </div>
+            <CoverLetterPreview className="h-full" />
+          </PanelShell>
+        </main>
       </div>
 
       <Sheet open={aiOpen} onOpenChange={setAiOpen}>
@@ -100,61 +82,7 @@ export function CoverLetterLayout() {
         </SheetContent>
       </Sheet>
 
-      <Sheet open={jobFormOpen} onOpenChange={setJobFormOpen}>
-        <SheetContent
-          side="bottom"
-          className="flex h-[min(92dvh,740px)] w-full max-w-full flex-col gap-0 overflow-hidden p-0 safe-pb"
-        >
-          <SheetHeader className="shrink-0 border-b border-line px-4 py-3 text-left">
-            <SheetTitle className="font-serif text-lg">Job details</SheetTitle>
-          </SheetHeader>
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            <JobInformationForm embedded />
-          </div>
-        </SheetContent>
-      </Sheet>
-
-      <Dialog open={templatesOpen} onOpenChange={setTemplatesOpen}>
-        <DialogContent className="max-h-[85dvh] w-[calc(100%-1.5rem)] max-w-3xl overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="font-serif text-xl">
-              Cover letter templates
-            </DialogTitle>
-          </DialogHeader>
-          {letterTemplates.length === 0 ? (
-            <EmptyState
-              icon={LayoutTemplate}
-              title="No templates selected"
-              description="Choose a layout that matches the tone of your application."
-            />
-          ) : (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {letterTemplates.map((t) => (
-                <TemplateCard
-                  key={t.id}
-                  template={t}
-                  selected={document.templateId === t.id}
-                  onSelect={() => {
-                    setTemplate(t.id);
-                    setTemplatesOpen(false);
-                  }}
-                />
-              ))}
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
-
       <MobileBottomBar>
-        <Button
-          type="button"
-          variant="outline"
-          shape="soft"
-          className="min-w-0 flex-1 rounded-[8px] px-2"
-          onClick={() => setJobFormOpen(true)}
-        >
-          Job
-        </Button>
         <Button
           type="button"
           variant={mobilePane === "edit" ? "primary" : "outline"}
@@ -191,12 +119,37 @@ export function CoverLetterLayout() {
           type="button"
           shape="soft"
           className="rounded-[8px]"
-          onClick={() => toast.success("Download (UI only)")}
+          disabled={exportStatus === "generating" || exportStatus === "preparing"}
+          onClick={() => void downloadCoverLetterPdf(document.id, document)}
           aria-label="Download"
         >
           <Download className="size-4" />
         </Button>
       </MobileBottomBar>
     </div>
+  );
+}
+
+function PanelShell({
+  children,
+  className,
+  id,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  id?: string;
+}) {
+  return (
+    <section
+      id={id}
+      className={cn(
+        "flex min-h-0 min-w-0 flex-col overflow-hidden bg-surface",
+        "border-b border-line lg:border-b-0",
+        "lg:rounded-[14px] lg:border lg:border-line lg:shadow-s",
+        className,
+      )}
+    >
+      {children}
+    </section>
   );
 }

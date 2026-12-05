@@ -568,6 +568,12 @@ export function DocEducationEntry({ entry }: { entry: EducationEntry }) {
       ) : null}
       {parts.subjects.length > 0 ? (
         <table className="tpl-subject-table">
+          <thead>
+            <tr>
+              <th>Subject</th>
+              <th>Grade</th>
+            </tr>
+          </thead>
           <tbody>
             {parts.subjects.map((subject) => (
               <tr key={subject.id}>

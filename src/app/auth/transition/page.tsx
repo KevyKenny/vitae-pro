@@ -46,7 +46,7 @@ export default function AuthTransitionPage() {
         const needsOnboarding = profile
           ? !profile.onboarding_completed
           : true;
-        router.replace(needsOnboarding ? "/onboarding" : "/dashboard");
+        router.replace(needsOnboarding ? "/onboarding" : "/cvs");
       }, 2800),
     ];
     return () => timers.forEach((id) => window.clearTimeout(id));

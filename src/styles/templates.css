@@ -139,6 +139,26 @@
   line-height: 1.45;
 }
 
+/* Ordered skill list with small rounded bullets (matches Qualities rhythm) */
+.tpl-skill-bullet-item {
+  position: relative;
+  padding-left: 1.05em;
+  font-size: 0.86em;
+  line-height: 1.4;
+  margin: 0.5em 0 0;
+}
+
+.tpl-skill-bullet-item::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.48em;
+  width: 0.32em;
+  height: 0.32em;
+  border-radius: 50%;
+  background: #111;
+}
+
 .tpl-qualities-list {
   margin: 0;
   padding-left: 1em;
@@ -245,6 +265,12 @@
   width: 1.05em;
   height: 1.05em;
   stroke-width: 1.9;
+}
+
+/* Filled brand marks (GitHub / LinkedIn) — keep currentColor visible. */
+.tpl-brand-icon {
+  fill: currentColor;
+  stroke: none;
 }
 
 /* Name band: bleeds over the rail padding to reach the page corner */
@@ -494,6 +520,11 @@
   overflow-wrap: break-word;
 }
 
+.tpl-subject-table th {
+  font-weight: 700;
+  text-align: left;
+}
+
 .tpl-subject-table th:last-child,
 .tpl-subject-table td:last-child {
   width: 3.6em;
@@ -696,6 +727,42 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Skills / Qualities — two-up with Classic-like spacing */
+.tpl-1 .tpl-tl-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 2.5em;
+  row-gap: 0.55em;
+  font-size: 1em;
+  line-height: 1.45;
+  margin: 0.35em 0 0;
+  color: var(--tpl-body-ink);
+}
+
+.tpl-1 .tpl-tl-grid--skill .tpl-tl-grid-cell {
+  font-weight: 400;
+  color: var(--tpl-body-ink);
+}
+
+.tpl-1 .tpl-tl-grid--quality .tpl-tl-grid-cell {
+  position: relative;
+  padding-left: 1.25em;
+  font-weight: 400;
+  color: var(--tpl-body-ink);
+}
+
+.tpl-1 .tpl-tl-grid--quality .tpl-tl-grid-cell::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.35em;
+  width: 0.55em;
+  height: 0.55em;
+  background: var(--doc-accent);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
 .tpl-2-name {
   font-family: var(--doc-font);
   font-size: 2.5em;
@@ -860,6 +927,22 @@
 
 .tpl-default .tpl-grouped-skills {
   gap: 0.85em;
+}
+
+.tpl-default .tpl-skill-bullet-item {
+  font-size: 1em;
+  line-height: 1.375;
+  padding-left: 1.25em;
+  margin: 0.85em 0 0;
+}
+
+.tpl-default .tpl-skill-bullet-item::before {
+  left: 0;
+  top: 0.48em;
+  width: 0.32em;
+  height: 0.32em;
+  border-radius: 50%;
+  background: var(--tpl-band-bg);
 }
 
 .tpl-default .tpl-quality-item {
@@ -1414,16 +1497,17 @@
 .tpl-2 .tpl-tl-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  column-gap: 2em;
-  row-gap: 0;
+  column-gap: 2.75em;
+  row-gap: 0.55em;
   font-size: 1em;
-  line-height: 1.375;
-  margin: 0;
+  line-height: 1.5;
+  margin: 0.4em 0 0;
 }
 
 .tpl-2 .tpl-tl-grid--skill .tpl-tl-grid-cell {
   font-weight: 700;
   color: var(--tpl-2-name);
+  padding-right: 0.35em;
 }
 
 .tpl-2 .tpl-tl-grid--quality .tpl-tl-grid-cell {
@@ -1437,7 +1521,7 @@
   content: "";
   position: absolute;
   left: 0;
-  top: 0.32em;
+  top: 0.38em;
   width: 0.75em;
   height: 0.75em;
   background: var(--doc-accent);
@@ -2253,6 +2337,7 @@
   .tpl-sidebar-footer-mark,
   .tpl-sidebar-footer-mark::after,
   .tpl-quality-item::before,
+  .tpl-skill-bullet-item::before,
   .tpl-sidebar-panel--blue,
   .tpl-sidebar-panel--red,
   .tpl-sidebar-panel--plain,
@@ -2262,6 +2347,7 @@
   .tpl-5 .tpl-tl-marker,
   .tpl-5 .tpl-tl-badge,
   .tpl-5 .tpl-tl-grid--quality .tpl-tl-grid-cell::before,
+  .tpl-1 .tpl-tl-grid--quality .tpl-tl-grid-cell::before,
   .tpl-2 .tpl-tl-grid--quality .tpl-tl-grid-cell::before,
   .tpl-3 .tpl-tl-grid--quality .tpl-tl-grid-cell::before,
   .tpl-3 .tpl-tl-badge,

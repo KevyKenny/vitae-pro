@@ -55,6 +55,66 @@ export function buildCandidateFromProfile(
   };
 }
 
+/** Map a real CV document into cover-letter candidate fields (no mock data). */
+export function buildCandidateFromCv(cv: {
+  personal: {
+    fullName?: string;
+    title?: string;
+    email?: string;
+    phone?: string;
+    city?: string;
+    location?: string;
+  };
+  summary?: string;
+  skills: { name: string; category?: string }[];
+  experience: { id: string }[];
+  achievements: { title?: string; description?: string }[];
+}): CandidateProfile {
+  const name = cv.personal.fullName?.trim() ?? "";
+  const currentRole = cv.personal.title?.trim() ?? "";
+  const topSkills = cv.skills
+    .map((s) => s.name?.trim())
+    .filter((name): name is string => Boolean(name))
+    .slice(0, 8);
+  const keyAchievements = cv.achievements
+    .map((a) => {
+      const title = a.title?.trim() ?? "";
+      const description = a.description?.trim() ?? "";
+      if (title && description) return `${title} — ${description}`;
+      return title || description;
+    })
+    .filter(Boolean)
+    .slice(0, 5);
+
+  return {
+    name,
+    currentRole,
+    yearsExperience: 0,
+    topSkills,
+    keyAchievements,
+    highlightedExperienceIds: cv.experience.map((e) => e.id).slice(0, 3),
+  };
+}
+
+export function buildHeaderMetaFromCv(cv: {
+  personal: {
+    title?: string;
+    email?: string;
+    phone?: string;
+    city?: string;
+    location?: string;
+  };
+}): string {
+  return [
+    cv.personal.title?.trim(),
+    cv.personal.city?.trim() || cv.personal.location?.trim(),
+    cv.personal.email?.trim(),
+    cv.personal.phone?.trim(),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
 export function buildEmptyBodyFromCandidate(
   candidate: CandidateProfile,
   email?: string | null,

@@ -18,14 +18,6 @@ export const mockDashboardStats: DashboardStat[] = [
     tone: "emerald",
   },
   {
-    id: "stat_letters",
-    label: "Cover Letters",
-    value: 3,
-    trend: "+1 this week",
-    trendDirection: "up",
-    progress: 45,
-  },
-  {
     id: "stat_ai",
     label: "AI Improvements",
     value: 47,
@@ -79,14 +71,6 @@ export const mockQuickActions: QuickAction[] = [
     href: "/cvs",
     cta: "Create CV",
     icon: "cv",
-  },
-  {
-    id: "qa_letter",
-    title: "Generate Cover Letter",
-    description: "Match tone to a target role in a few guided prompts.",
-    href: "/cover-letter",
-    cta: "Generate",
-    icon: "letter",
   },
   {
     id: "qa_import",
@@ -171,17 +155,17 @@ export const mockScoreBreakdown: ScoreBreakdown[] = [
 export const mockActivity: ActivityItem[] = [
   {
     id: "act_1",
-    title: "Generated Cover Letter",
-    description: "Northline — Senior Product Designer",
+    title: "Improved Professional Summary",
+    description: "AI rewrite accepted on Meridian CV",
     createdAt: "2026-08-05T15:20:00.000Z",
-    type: "cover-letter",
+    type: "summary",
   },
   {
     id: "act_2",
-    title: "Improved Professional Summary",
-    description: "AI rewrite accepted on Meridian CV",
+    title: "Polished Experience Bullets",
+    description: "Added quantified outcomes on Meridian CV",
     createdAt: "2026-08-05T14:05:00.000Z",
-    type: "summary",
+    type: "experience",
   },
   {
     id: "act_3",

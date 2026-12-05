@@ -34,6 +34,8 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { FileQuestion } from "lucide-react";
 import { isUuid, getCvWithContent } from "@/lib/cvs";
 import {
+  buildCandidateFromCv,
+  buildHeaderMetaFromCv,
   coverLetterErrorMessage,
   deleteCoverLetter,
   duplicateCoverLetter,
@@ -45,6 +47,7 @@ import {
 } from "@/lib/cover-letters";
 import { aiApi, aiClientErrorMessage } from "@/features/ai/api";
 import { serializeCvContext } from "@/lib/ai/cv-context";
+import type { CvDocument } from "@/features/cv-editor/types";
 
 type CoverLetterContextValue = {
   document: CoverLetterDocument;
@@ -56,10 +59,6 @@ type CoverLetterContextValue = {
   setPreviewOpen: (open: boolean) => void;
   aiOpen: boolean;
   setAiOpen: (open: boolean) => void;
-  templatesOpen: boolean;
-  setTemplatesOpen: (open: boolean) => void;
-  jobFormOpen: boolean;
-  setJobFormOpen: (open: boolean) => void;
   activeSection: LetterSectionKey | null;
   setActiveSection: (key: LetterSectionKey | null) => void;
   aiSuggestion: LetterAiSuggestion | null;
@@ -125,6 +124,26 @@ function mapListItemToSummary(
   };
 }
 
+/** Sync candidate + letter header from a real CV (never invents mock people). */
+function applyCvToDocument(
+  prev: CoverLetterDocument,
+  cvId: string,
+  cv: CvDocument,
+): CoverLetterDocument {
+  const candidate = buildCandidateFromCv(cv);
+  const headerMeta = buildHeaderMetaFromCv(cv);
+  return {
+    ...prev,
+    cvId,
+    candidate,
+    body: {
+      ...prev.body,
+      headerName: candidate.name || prev.body.headerName,
+      headerMeta: headerMeta || prev.body.headerMeta,
+    },
+  };
+}
+
 export function CoverLetterProvider({
   letterId,
   children,
@@ -144,8 +163,6 @@ export function CoverLetterProvider({
   const [zoom, setZoom] = useState(100);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
-  const [templatesOpen, setTemplatesOpen] = useState(false);
-  const [jobFormOpen, setJobFormOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<LetterSectionKey | null>(
     "opening",
   );
@@ -200,7 +217,22 @@ export function CoverLetterProvider({
 
     void (async () => {
       try {
-        const doc = await getCoverLetter(letterId);
+        let doc: CoverLetterDocument = await getCoverLetter(letterId);
+        if (cancelled) return;
+
+        // Hydrate candidate fields from the associated CV when present.
+        if (doc.cvId) {
+          const associatedCvId = doc.cvId;
+          try {
+            const cv = await getCvWithContent(associatedCvId);
+            if (cv && !cancelled) {
+              doc = applyCvToDocument(doc, associatedCvId, cv);
+            }
+          } catch {
+            /* keep saved candidate snapshot if CV fetch fails */
+          }
+        }
+
         if (cancelled) return;
         documentRef.current = doc;
         setDocument(doc);
@@ -370,10 +402,6 @@ export function CoverLetterProvider({
       setPreviewOpen,
       aiOpen,
       setAiOpen,
-      templatesOpen,
-      setTemplatesOpen,
-      jobFormOpen,
-      setJobFormOpen,
       activeSection,
       setActiveSection,
       aiSuggestion,
@@ -386,15 +414,15 @@ export function CoverLetterProvider({
       updateDocument,
       updateJob: (patch) =>
         updateDocument((prev) => {
-          const company =
-            (patch.companyName ?? prev.job.companyName) || "Company";
-          const role = (patch.jobTitle ?? prev.job.jobTitle) || "Role";
+          const company = (patch.companyName ?? prev.job.companyName).trim();
+          const role = (patch.jobTitle ?? prev.job.jobTitle).trim();
+          const composed = [company, role].filter(Boolean).join(" — ");
           return {
             ...prev,
             job: { ...prev.job, ...patch },
             title:
-              patch.companyName || patch.jobTitle
-                ? `${company} — ${role}`
+              patch.companyName !== undefined || patch.jobTitle !== undefined
+                ? composed || prev.title
                 : prev.title,
           };
         }),
@@ -418,7 +446,40 @@ export function CoverLetterProvider({
         );
       },
       setTitle: (title) => updateDocument((prev) => ({ ...prev, title })),
-      setCvId: (cvId) => updateDocument((prev) => ({ ...prev, cvId })),
+      setCvId: (cvId) => {
+        if (!cvId) {
+          updateDocument((prev) => ({
+            ...prev,
+            cvId: null,
+            candidate: {
+              ...prev.candidate,
+              topSkills: [],
+              keyAchievements: [],
+              highlightedExperienceIds: [],
+            },
+          }));
+          return;
+        }
+
+        updateDocument((prev) => ({ ...prev, cvId }));
+        void (async () => {
+          try {
+            const cv = await getCvWithContent(cvId);
+            if (!cv) {
+              toast.error("Could not load the selected CV");
+              return;
+            }
+            updateDocument((prev) => {
+              if (prev.cvId !== cvId) return prev;
+              return applyCvToDocument(prev, cvId, cv);
+            });
+          } catch (error) {
+            toast.error("Could not load the selected CV", {
+              description: coverLetterErrorMessage(error),
+            });
+          }
+        })();
+      },
       updateCandidate: (patch) =>
         updateDocument((prev) => ({
           ...prev,
@@ -476,13 +537,9 @@ export function CoverLetterProvider({
       },
       generateLetter: () => {
         const current = documentRef.current;
-        if (
-          !current?.job.jobDescription.trim() &&
-          !current?.job.companyName
-        ) {
-          toast.error("Add job details before generating");
-          return;
-        }
+        if (!current) return;
+
+        // Job / company / CV are optional — AI falls back gracefully.
         setGenerating(true);
         setGenerationStepIndex(0);
         aiAbortRef.current?.abort();
@@ -519,8 +576,9 @@ export function CoverLetterProvider({
               throw new Error("Invalid cover letter response");
             }
 
-            const company = doc.job.companyName || "the company";
-            const role = doc.job.jobTitle || "the role";
+            const company = doc.job.companyName.trim();
+            const role = doc.job.jobTitle.trim();
+            const composedTitle = [company, role].filter(Boolean).join(" — ");
 
             updateDocument((prev) => ({
               ...prev,
@@ -528,7 +586,7 @@ export function CoverLetterProvider({
                 ...prev.body,
                 ...result.body,
               },
-              title: `${company} — ${role}`,
+              title: composedTitle || prev.title,
             }));
             toast.success("Cover letter generated", {
               description: "Review and edit before sending.",
@@ -698,8 +756,6 @@ export function CoverLetterProvider({
     zoom,
     previewOpen,
     aiOpen,
-    templatesOpen,
-    jobFormOpen,
     activeSection,
     aiSuggestion,
     generating,

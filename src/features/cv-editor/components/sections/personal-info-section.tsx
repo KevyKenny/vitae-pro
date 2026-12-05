@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Camera, MoreVertical, Plus } from "lucide-react";
-import { toast } from "sonner";
+import { MoreVertical, Plus } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -172,48 +171,13 @@ export function PersonalInfoSection() {
     });
   }
 
-  const initials = personal.fullName
-    .split(" ")
-    .map((part) => part[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join("");
-
   const hiddenAddButtons = ADDABLE_OPTIONAL_FIELDS.filter(
     (key) => !isOptionalFieldVisible(personal, key),
   );
 
   return (
     <EditorSectionCard sectionId={sectionId} title="Personal Details">
-      <div className="grid gap-x-4 gap-y-4 sm:grid-cols-[112px_minmax(0,1fr)]">
-        <div className="row-span-2">
-          <button
-            type="button"
-            className="flex size-[112px] items-center justify-center rounded-lg bg-paper-dim text-ink-faint transition-colors hover:bg-line/40"
-            aria-label="Add profile photo"
-            onClick={() =>
-              toast.message("Change photo", {
-                description: "Photo upload will be available in a later phase.",
-              })
-            }
-          >
-            {personal.photoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={personal.photoUrl}
-                alt=""
-                className="size-full rounded-lg object-cover"
-              />
-            ) : initials ? (
-              <span className="font-serif text-2xl font-semibold text-gold">
-                {initials}
-              </span>
-            ) : (
-              <Camera className="size-7" strokeWidth={1.5} />
-            )}
-          </button>
-        </div>
-
+      <div className="grid gap-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <FieldLabel htmlFor="given-name" label="Given name" />

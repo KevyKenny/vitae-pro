@@ -67,7 +67,7 @@ Authenticated users hitting sign-in / sign-up / forgot-password are redirected t
 
 ## Profiles
 
-- Created by Phase 9A trigger; signup also upserts name/country/career metadata safely.
+- Created by Phase 9A trigger; signup also upserts name metadata safely. Country and career level are collected later in onboarding/settings, not on sign-up.
 - Updates via `updateCurrentProfile` / settings UI → `profiles` (RLS: own row only).
 - `photo_url` is schema-ready; **Supabase Storage for avatars is deferred**.
 - Career goals text lives in `user_preferences.ai_flags.careerGoals` (no extra column).
@@ -85,8 +85,33 @@ Database is the source of truth — not `localStorage`.
 
 ## Password reset & verification
 
-1. Forgot password → `resetPasswordForEmail` → email link → `/auth/callback?type=recovery` → `/auth/reset-password`.
+1. Forgot password → `resetPasswordForEmail` → branded recovery email → `/auth/callback?token_hash=…&type=recovery` → `/auth/reset-password`.
 2. Verification resend uses `auth.resend({ type: "signup" })`.
+
+### Branded auth emails
+
+Local templates live in `supabase/templates/` and are wired in `supabase/config.toml`:
+
+| Template | File | Subject |
+| --- | --- | --- |
+| Reset password | `recovery.html` | Reset your VitatePro password |
+| Confirm signup | `confirmation.html` | Confirm your VitatePro email |
+
+After changing local templates: `npx supabase stop && npx supabase start`.
+
+**Hosted Supabase (Dashboard):** Authentication → Email Templates → *Reset password*. Paste the HTML from `supabase/templates/recovery.html`. Keep the button href as:
+
+```html
+{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=recovery&next=/auth/reset-password
+```
+
+Do **not** use `{{ .ConfirmationURL }}` for recovery — that path puts errors in the URL hash (invisible to the server callback) and commonly surfaces as `otp_expired` / `auth_callback_failed` on `/auth/sign-in`.
+
+Also set Authentication → URL Configuration:
+
+- Site URL: same origin users open (`http://localhost:3000` locally, production domain in prod)
+- Redirect URLs include `{SITE_URL}/auth/callback`
+- Set `NEXT_PUBLIC_SITE_URL` to that same origin
 
 User-facing errors are mapped in `src/lib/auth/errors.ts` (no raw Supabase/DB strings).
 

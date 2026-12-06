@@ -20,6 +20,7 @@ import { useState } from "react";
 export function SkillSelector() {
   const { document, updateDocument, requestAi } = useEditor();
   const [draft, setDraft] = useState("");
+  const [adding, setAdding] = useState(false);
   const [category, setCategory] = useState<SkillCategory>("technical");
   const placeholder = SKILL_PLACEHOLDERS[category];
 
@@ -47,14 +48,15 @@ export function SkillSelector() {
     );
   }
 
-  if (document.skills.length === 0 && !draft) {
+  // Once the user opens the form it stays open, even if they clear the input.
+  if (document.skills.length === 0 && !adding) {
     return (
       <EmptyState
         icon={Sparkles}
         title="No skills added"
         description="Add technical and soft skills — each category appears as its own section on your CV."
         actionLabel="Add a skill"
-        onAction={() => setDraft(SKILL_PLACEHOLDERS.technical)}
+        onAction={() => setAdding(true)}
         className="border-0 bg-transparent py-8"
       />
     );
@@ -82,7 +84,8 @@ export function SkillSelector() {
         <Input
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder={placeholder}
+          placeholder={`e.g. ${placeholder}`}
+          autoFocus={adding && document.skills.length === 0}
           className="bg-paper"
           onKeyDown={(e) => {
             if (e.key === "Enter") {

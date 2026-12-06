@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  GraduationCap,
   BriefcaseBusiness,
-  Crown,
-  Rocket,
+  MapPin,
+  Pencil,
+  Phone,
   Sparkles,
   UserRound,
 } from "lucide-react";
@@ -17,79 +17,52 @@ import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  IllustrationContainer,
-  SuccessAnimation,
-} from "@/features/auth/components";
+import { IllustrationContainer } from "@/features/auth/components";
 import { useAuth } from "@/features/auth/hooks/use-auth";
 import { persistOnboardingProgress } from "@/features/auth/lib/profile-actions";
+import { ProgressStepper } from "@/features/onboarding/components";
 import {
-  CountrySelector,
-  FeatureCard,
-  MultiSelectCard,
-  PreferenceToggle,
-  ProgressStepper,
-} from "@/features/onboarding/components";
-import type {
-  AiPreferencesValues,
-  OnboardingValues,
+  onboardingSchema,
+  PHONE_PATTERN,
+  type OnboardingValues,
 } from "@/features/onboarding/schemas/onboarding";
-import {
-  mockAiPreferences,
-  mockCareerGoals,
-  mockEmploymentStatuses,
-  mockExperienceLevels,
-  mockLanguages,
-} from "@/mocks/onboarding";
-import { cn } from "@/lib/utils";
 import { authErrorMessage } from "@/lib/auth/errors";
 
-const STEPS = [
-  "Welcome",
-  "About you",
-  "Goals",
-  "Experience",
-  "AI prefs",
-  "Theme",
-  "Done",
-] as const;
-
-const defaultAi: AiPreferencesValues = {
-  improveGrammar: true,
-  suggestAchievements: true,
-  generateSummaries: true,
-  rewriteProfessionally: false,
-  improveReadability: true,
-  createCoverLetters: false,
-};
-
-const experienceIcons = {
-  student: GraduationCap,
-  graduate: UserRound,
-  junior: Rocket,
-  mid: BriefcaseBusiness,
-  senior: Sparkles,
-  executive: Crown,
-} as const;
+const STEPS = ["Welcome", "About you", "Review"] as const;
+const LAST_STEP = STEPS.length - 1;
 
 type DraftState = Partial<OnboardingValues>;
 
-const defaultDraft: DraftState = {
-  yearsExperience: 3,
-  employmentStatus: "seeking",
-  preferredLanguage: "en",
-  goals: [],
-  experienceLevel: "mid",
-  theme: "light",
-  ...defaultAi,
-};
+function IconField({
+  id,
+  label,
+  icon,
+  className,
+  children,
+}: {
+  id: string;
+  label: string;
+  icon: ReactNode;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={className}>
+      <Label htmlFor={id} className="mb-2 block">
+        {label}
+      </Label>
+      <div className="relative">
+        <span
+          className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-ink-faint [&_svg]:size-4"
+          aria-hidden
+        >
+          {icon}
+        </span>
+        {children}
+      </div>
+    </div>
+  );
+}
 
 export function OnboardingWizard() {
   const router = useRouter();
@@ -98,7 +71,7 @@ export function OnboardingWizard() {
   const [completing, setCompleting] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const [step, setStep] = useState(0);
-  const [data, setData] = useState<DraftState>(defaultDraft);
+  const [data, setData] = useState<DraftState>({});
 
   useEffect(() => {
     if (authLoading || hydrated) return;
@@ -111,23 +84,12 @@ export function OnboardingWizard() {
       return;
     }
 
-    const experienceLevel =
-      profile?.career_level === "mid-level"
-        ? "mid"
-        : ((profile?.career_level as DraftState["experienceLevel"]) ?? "mid");
-
     const nextDraft: DraftState = {
-      ...defaultDraft,
       firstName: profile?.first_name ?? "",
       lastName: profile?.last_name ?? "",
       profession: profile?.professional_title ?? "",
-      yearsExperience: profile?.years_of_experience ?? 3,
-      employmentStatus:
-        (profile?.employment_status as DraftState["employmentStatus"]) ??
-        "seeking",
-      country: profile?.country ?? "",
-      preferredLanguage: profile?.preferred_language ?? "en",
-      experienceLevel,
+      phone: profile?.phone ?? "",
+      address: profile?.location ?? "",
     };
 
     // Defer so React Compiler / lint does not treat this as cascading render sync.
@@ -160,38 +122,27 @@ export function OnboardingWizard() {
     }
   }
 
+  const phoneValid = PHONE_PATTERN.test((data.phone ?? "").trim());
+
+  function aboutYouComplete(): boolean {
+    return onboardingSchema.safeParse(data).success;
+  }
+
   function canContinue(): boolean {
-    switch (step) {
-      case 0:
-        return true;
-      case 1:
-        return Boolean(
-          data.firstName?.trim() &&
-            data.lastName?.trim() &&
-            data.profession?.trim() &&
-            data.country &&
-            data.employmentStatus &&
-            data.preferredLanguage,
-        );
-      case 2:
-        return (data.goals?.length ?? 0) > 0;
-      case 3:
-        return Boolean(data.experienceLevel);
-      case 4:
-        return true;
-      case 5:
-        return Boolean(data.theme);
-      default:
-        return true;
-    }
+    return step === 1 ? aboutYouComplete() : true;
   }
 
   function next() {
     if (!canContinue()) {
-      toast.error("Please complete this step to continue.");
+      const issue = onboardingSchema.safeParse(data);
+      toast.error(
+        !issue.success
+          ? (issue.error.issues[0]?.message ?? "Please complete this step.")
+          : "Please complete this step to continue.",
+      );
       return;
     }
-    setStep((s) => Math.min(s + 1, STEPS.length - 1));
+    setStep((s) => Math.min(s + 1, LAST_STEP));
   }
 
   function previous() {
@@ -199,9 +150,16 @@ export function OnboardingWizard() {
   }
 
   async function finish() {
+    const parsed = onboardingSchema.safeParse(data);
+    if (!parsed.success) {
+      toast.error(parsed.error.issues[0]?.message ?? "Check your details.");
+      setStep(1);
+      return;
+    }
+
     try {
       setCompleting(true);
-      await persistOnboardingProgress(data, { complete: true });
+      await persistOnboardingProgress(parsed.data, { complete: true });
       await refreshProfile();
       router.push("/create-cv");
       router.refresh();
@@ -211,21 +169,6 @@ export function OnboardingWizard() {
     }
   }
 
-  function toggleGoal(id: NonNullable<OnboardingValues["goals"]>[number]) {
-    const current = data.goals ?? [];
-    const nextGoals = current.includes(id)
-      ? current.filter((g) => g !== id)
-      : [...current, id];
-    update("goals", nextGoals);
-  }
-
-  const themePreviewClass = useMemo(() => {
-    if (data.theme === "dark") return "bg-ink text-paper";
-    if (data.theme === "system")
-      return "bg-gradient-to-br from-paper via-surface to-ink/90 text-ink";
-    return "bg-paper text-ink";
-  }, [data.theme]);
-
   if (authLoading || !hydrated) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-paper">
@@ -234,18 +177,41 @@ export function OnboardingWizard() {
     );
   }
 
+  const reviewRows: { label: string; value: string; icon: ReactNode }[] = [
+    {
+      label: "Name",
+      value: `${data.firstName ?? ""} ${data.lastName ?? ""}`.trim() || "—",
+      icon: <UserRound />,
+    },
+    {
+      label: "Profession",
+      value: data.profession?.trim() || "—",
+      icon: <BriefcaseBusiness />,
+    },
+    {
+      label: "Phone",
+      value: data.phone?.trim() || "—",
+      icon: <Phone />,
+    },
+    {
+      label: "Address",
+      value: data.address?.trim() || "—",
+      icon: <MapPin />,
+    },
+  ];
+
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-5 py-8 sm:px-8">
       <div className="mb-8 flex items-center justify-between gap-4">
         <Logo href="/" />
         <div className="flex items-center gap-2">
           <ThemeToggle />
-          {step < STEPS.length - 1 ? (
+          {step > 0 ? (
             <Button
               type="button"
               variant="ghost"
               onClick={handleSaveForLater}
-              disabled={saving}
+              disabled={saving || completing}
             >
               {saving ? "Saving…" : "Save & continue later"}
             </Button>
@@ -253,13 +219,11 @@ export function OnboardingWizard() {
         </div>
       </div>
 
-      {step < STEPS.length - 1 ? (
-        <ProgressStepper
-          steps={[...STEPS]}
-          currentStep={step}
-          className="mb-10"
-        />
-      ) : null}
+      <ProgressStepper
+        steps={[...STEPS]}
+        currentStep={step}
+        className="mb-10"
+      />
 
       <div className="flex-1">
         <AnimatePresence mode="wait">
@@ -279,8 +243,8 @@ export function OnboardingWizard() {
                   Welcome to VitatePro
                 </h1>
                 <p className="mt-4 max-w-lg text-ink-soft">
-                  In a few short steps we&apos;ll personalize your coach —
-                  so suggestions, templates, and tone match how you work.
+                  Tell us a little about yourself and we&apos;ll get your
+                  first professional CV started in minutes.
                 </p>
                 <Button
                   type="button"
@@ -300,97 +264,73 @@ export function OnboardingWizard() {
                   Tell us about yourself
                 </h1>
                 <p className="mt-2 text-ink-soft">
-                  This helps VitatePro tailor language and examples for your role.
+                  These details appear on your CV, so employers can reach you.
                 </p>
                 <div className="mt-8 grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label htmlFor="firstName">First name</Label>
+                  <IconField
+                    id="firstName"
+                    label="First name"
+                    icon={<UserRound />}
+                  >
                     <Input
                       id="firstName"
+                      className="pl-10"
                       value={data.firstName ?? ""}
                       onChange={(e) => update("firstName", e.target.value)}
                       autoComplete="given-name"
                     />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="lastName">Last name</Label>
+                  </IconField>
+                  <IconField
+                    id="lastName"
+                    label="Last name"
+                    icon={<UserRound />}
+                  >
                     <Input
                       id="lastName"
+                      className="pl-10"
                       value={data.lastName ?? ""}
                       onChange={(e) => update("lastName", e.target.value)}
                       autoComplete="family-name"
                     />
-                  </div>
-                  <div className="space-y-2 sm:col-span-2">
-                    <Label htmlFor="profession">Profession</Label>
+                  </IconField>
+                  <IconField
+                    id="profession"
+                    label="Profession"
+                    icon={<BriefcaseBusiness />}
+                    className="sm:col-span-2"
+                  >
                     <Input
                       id="profession"
+                      className="pl-10"
                       value={data.profession ?? ""}
                       onChange={(e) => update("profession", e.target.value)}
                       placeholder="e.g. Product Designer"
+                      autoComplete="organization-title"
                     />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="years">Years of experience</Label>
+                  </IconField>
+                  <IconField id="phone" label="Phone number" icon={<Phone />}>
                     <Input
-                      id="years"
-                      type="number"
-                      min={0}
-                      max={50}
-                      value={data.yearsExperience ?? 0}
-                      onChange={(e) =>
-                        update("yearsExperience", Number(e.target.value))
-                      }
+                      id="phone"
+                      type="tel"
+                      inputMode="tel"
+                      className="pl-10"
+                      value={data.phone ?? ""}
+                      onChange={(e) => update("phone", e.target.value)}
+                      placeholder="+263 77 123 4567"
+                      autoComplete="tel"
+                      aria-invalid={Boolean(data.phone?.trim()) && !phoneValid}
                     />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Employment status</Label>
-                    <Select
-                      value={data.employmentStatus}
-                      onValueChange={(v) =>
-                        update(
-                          "employmentStatus",
-                          v as OnboardingValues["employmentStatus"],
-                        )
-                      }
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select status" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {mockEmploymentStatuses.map((s) => (
-                          <SelectItem key={s.value} value={s.value}>
-                            {s.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Country</Label>
-                    <CountrySelector
-                      value={data.country}
-                      onValueChange={(v) => update("country", v)}
+                  </IconField>
+                  <IconField id="address" label="Address" icon={<MapPin />}>
+                    <Input
+                      id="address"
+                      className="pl-10"
+                      value={data.address ?? ""}
+                      onChange={(e) => update("address", e.target.value)}
+                      placeholder="City, Country"
+                      autoComplete="street-address"
                     />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Preferred language</Label>
-                    <Select
-                      value={data.preferredLanguage}
-                      onValueChange={(v) => update("preferredLanguage", v)}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select language" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {mockLanguages.map((lang) => (
-                          <SelectItem key={lang.code} value={lang.code}>
-                            {lang.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
+                  </IconField>
                 </div>
               </div>
             )}
@@ -398,148 +338,44 @@ export function OnboardingWizard() {
             {step === 2 && (
               <div>
                 <h1 className="font-serif text-3xl font-semibold text-ink">
-                  Career goals
+                  Review your details
                 </h1>
                 <p className="mt-2 text-ink-soft">
-                  Choose everything that matters right now. You can change these
-                  later.
+                  Make sure everything looks right. You can change any of this
+                  later in Settings.
                 </p>
-                <div className="mt-8 grid gap-3 sm:grid-cols-2">
-                  {mockCareerGoals.map((goal) => (
-                    <MultiSelectCard
-                      key={goal.id}
-                      title={goal.title}
-                      description={goal.description}
-                      selected={data.goals?.includes(goal.id)}
-                      onToggle={() => toggleGoal(goal.id)}
-                    />
+                <dl className="mt-8 divide-y divide-line rounded-[16px] border border-line bg-surface">
+                  {reviewRows.map((row) => (
+                    <div
+                      key={row.label}
+                      className="flex items-center gap-4 px-5 py-4"
+                    >
+                      <span
+                        className="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-wash text-emerald [&_svg]:size-4"
+                        aria-hidden
+                      >
+                        {row.icon}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <dt className="text-xs font-medium tracking-wide text-ink-faint uppercase">
+                          {row.label}
+                        </dt>
+                        <dd className="mt-0.5 text-sm font-medium break-words text-ink">
+                          {row.value}
+                        </dd>
+                      </div>
+                    </div>
                   ))}
-                </div>
-              </div>
-            )}
-
-            {step === 3 && (
-              <div>
-                <h1 className="font-serif text-3xl font-semibold text-ink">
-                  Experience level
-                </h1>
-                <p className="mt-2 text-ink-soft">
-                  We’ll tune examples and seniority language to match.
-                </p>
-                <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {mockExperienceLevels.map((level) => {
-                    const Icon = experienceIcons[level.id];
-                    return (
-                      <FeatureCard
-                        key={level.id}
-                        title={level.title}
-                        description={level.description}
-                        selected={data.experienceLevel === level.id}
-                        onSelect={() => update("experienceLevel", level.id)}
-                        icon={<Icon className="size-5" />}
-                      />
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {step === 4 && (
-              <div>
-                <h1 className="font-serif text-3xl font-semibold text-ink">
-                  AI preferences
-                </h1>
-                <p className="mt-2 text-ink-soft">
-                  Pick how assertive your coach should be while you write.
-                </p>
-                <div className="mt-8 space-y-3">
-                  {mockAiPreferences.map((pref) => (
-                    <PreferenceToggle
-                      key={pref.key}
-                      id={pref.key}
-                      title={pref.title}
-                      description={pref.description}
-                      checked={Boolean(data[pref.key])}
-                      onCheckedChange={(checked) => update(pref.key, checked)}
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {step === 5 && (
-              <div>
-                <h1 className="font-serif text-3xl font-semibold text-ink">
-                  Theme preference
-                </h1>
-                <p className="mt-2 text-ink-soft">
-                  Preview how VitatePro feels. Theme switching ships fully in a
-                  later phase — your choice is saved.
-                </p>
-                <div className="mt-8 grid gap-3 sm:grid-cols-3">
-                  {(
-                    [
-                      { id: "light", title: "Light", description: "Warm paper UI" },
-                      { id: "dark", title: "Dark", description: "Ink-forward focus" },
-                      {
-                        id: "system",
-                        title: "System",
-                        description: "Match device setting",
-                      },
-                    ] as const
-                  ).map((theme) => (
-                    <FeatureCard
-                      key={theme.id}
-                      title={theme.title}
-                      description={theme.description}
-                      selected={data.theme === theme.id}
-                      onSelect={() => update("theme", theme.id)}
-                    />
-                  ))}
-                </div>
-                <motion.div
-                  key={data.theme}
-                  initial={{ opacity: 0.4, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className={cn(
-                    "mt-6 overflow-hidden rounded-[22px] border border-line p-6 shadow-m",
-                    themePreviewClass,
-                  )}
-                >
-                  <p className="font-serif text-xl">Senior Product Designer</p>
-                  <p className="mt-2 text-sm opacity-70">
-                    Live theme preview — score 92 · Meridian template
-                  </p>
-                  <div className="mt-5 space-y-2">
-                    <div className="h-2 w-4/5 rounded bg-current/15" />
-                    <div className="h-2 w-3/5 rounded bg-current/15" />
-                    <div className="h-2 w-2/3 rounded bg-emerald/40" />
-                  </div>
-                </motion.div>
-              </div>
-            )}
-
-            {step === 6 && (
-              <div className="flex flex-col items-center text-center">
-                <IllustrationContainer tone="gold" className="mb-8">
-                  <SuccessAnimation />
-                </IllustrationContainer>
-                <h1 className="font-serif text-3xl font-semibold text-ink sm:text-4xl">
-                  You&apos;re all set, {data.firstName || "friend"}
-                </h1>
-                <p className="mt-4 max-w-md text-ink-soft">
-                  Your workspace is personalized. Let&apos;s create your first
-                  professional CV — guided steps make it easy.
-                </p>
+                </dl>
                 <Button
                   type="button"
-                  shape="soft"
-                  size="lg"
-                  className="mt-8 rounded-[8px]"
-                  disabled={completing}
-                  onClick={finish}
+                  variant="ghost"
+                  size="sm"
+                  className="mt-3"
+                  onClick={() => setStep(1)}
                 >
-                  {completing ? "Opening…" : "Create my CV"}
+                  <Pencil className="size-3.5" aria-hidden />
+                  Edit details
                 </Button>
               </div>
             )}
@@ -547,19 +383,36 @@ export function OnboardingWizard() {
         </AnimatePresence>
       </div>
 
-      {step > 0 && step < STEPS.length - 1 ? (
+      {step > 0 ? (
         <div className="mt-10 flex items-center justify-between gap-3 border-t border-line pt-6">
-          <Button type="button" variant="outline" shape="soft" onClick={previous}>
-            Previous
-          </Button>
           <Button
             type="button"
+            variant="outline"
             shape="soft"
-            onClick={next}
-            disabled={!canContinue()}
+            onClick={previous}
+            disabled={completing}
           >
-            Next
+            Previous
           </Button>
+          {step < LAST_STEP ? (
+            <Button
+              type="button"
+              shape="soft"
+              onClick={next}
+              disabled={!canContinue()}
+            >
+              Next
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              shape="soft"
+              onClick={finish}
+              disabled={completing}
+            >
+              {completing ? "Saving…" : "Finish & create my CV"}
+            </Button>
+          )}
         </div>
       ) : null}
     </div>

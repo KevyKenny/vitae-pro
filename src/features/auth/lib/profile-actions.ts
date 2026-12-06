@@ -52,6 +52,15 @@ export async function updateCurrentProfile(
   return data;
 }
 
+function clean(value: string | undefined): string | undefined {
+  const trimmed = value?.trim();
+  return trimmed ? trimmed : undefined;
+}
+
+/**
+ * Saves onboarding answers to `profiles` only. Theme, AI flags, and goals are no
+ * longer collected here, so `user_preferences` is intentionally left untouched.
+ */
 export async function persistOnboardingProgress(
   values: Partial<OnboardingValues>,
   options?: { complete?: boolean },
@@ -62,52 +71,30 @@ export async function persistOnboardingProgress(
   } = await supabase.auth.getUser();
   if (!user) throw new Error("Not authenticated");
 
-  const careerLevel =
-    values.experienceLevel === "mid"
-      ? "mid-level"
-      : values.experienceLevel ?? undefined;
-
-  await updateCurrentProfile({
-    first_name: values.firstName ?? undefined,
-    last_name: values.lastName ?? undefined,
-    professional_title: values.profession ?? undefined,
-    country: values.country ?? undefined,
-    years_of_experience: values.yearsExperience ?? undefined,
-    employment_status: values.employmentStatus ?? undefined,
-    preferred_language: values.preferredLanguage ?? undefined,
-    career_level: careerLevel,
-    onboarding_completed: options?.complete ?? false,
-  });
-
-  const { data: prefs } = await supabase
-    .from("user_preferences")
-    .select("ai_flags")
-    .eq("user_id", user.id)
+  const { data: existing } = await supabase
+    .from("profiles")
+    .select("onboarding_completed")
+    .eq("id", user.id)
     .maybeSingle();
 
-  const existingFlags =
-    prefs?.ai_flags && typeof prefs.ai_flags === "object"
-      ? (prefs.ai_flags as Record<string, unknown>)
-      : {};
-
-  const ai_flags = {
-    ...existingFlags,
-    improveGrammar: values.improveGrammar,
-    suggestAchievements: values.suggestAchievements,
-    generateSummaries: values.generateSummaries,
-    rewriteProfessionally: values.rewriteProfessionally,
-    improveReadability: values.improveReadability,
-    createCoverLetters: values.createCoverLetters,
-    onboardingGoals: values.goals,
+  const patch: ProfileUpdateInput = {
+    first_name: clean(values.firstName),
+    last_name: clean(values.lastName),
+    professional_title: clean(values.profession),
+    phone: clean(values.phone),
+    location: clean(values.address),
   };
 
-  const { error: prefError } = await supabase.from("user_preferences").upsert(
-    {
-      user_id: user.id,
-      theme: values.theme ?? "system",
-      ai_flags,
-    },
-    { onConflict: "user_id" },
-  );
-  if (prefError) throw prefError;
+  if (options?.complete) {
+    patch.onboarding_completed = true;
+  } else if (!existing?.onboarding_completed) {
+    patch.onboarding_completed = false;
+  }
+
+  // Drop undefined keys so partial saves never null out existing data.
+  const definedPatch = Object.fromEntries(
+    Object.entries(patch).filter(([, value]) => value !== undefined),
+  ) as ProfileUpdateInput;
+
+  return updateCurrentProfile(definedPatch);
 }

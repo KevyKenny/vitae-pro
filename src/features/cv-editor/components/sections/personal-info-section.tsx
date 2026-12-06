@@ -105,7 +105,8 @@ export function PersonalInfoSection() {
   const { document, updateDocument } = useEditor();
   const sectionId = useSectionId("personal");
   const { dirty, status, onSave } = useSectionSave("personal");
-  const personal = normalizePersonalInfo(document.personal);
+  // Keep raw whitespace while typing; the preview/export normalizers trim it.
+  const personal = normalizePersonalInfo(document.personal, { trim: false });
   const [customLabelDraft, setCustomLabelDraft] = useState("");
   const [addingCustomField, setAddingCustomField] = useState(false);
 

@@ -122,12 +122,23 @@ export function inferFieldVisibility(
   return visibility;
 }
 
+/**
+ * Fills in defaults and legacy fields for a personal-info payload.
+ *
+ * Values are trimmed by default (for rendering/export). The editor passes
+ * `{ trim: false }` so spaces typed mid-edit are not stripped on each keystroke.
+ */
 export function normalizePersonalInfo(
   raw: Partial<PersonalInfo>,
+  options: { trim?: boolean } = {},
 ): PersonalInfo {
-  let givenName = raw.givenName?.trim() ?? "";
-  let familyName = raw.familyName?.trim() ?? "";
-  const legacyFullName = raw.fullName?.trim() ?? "";
+  const shouldTrim = options.trim !== false;
+  const tx = (value: string | null | undefined): string =>
+    shouldTrim ? (value?.trim() ?? "") : (value ?? "");
+
+  let givenName = tx(raw.givenName);
+  let familyName = tx(raw.familyName);
+  const legacyFullName = tx(raw.fullName);
 
   if (!givenName && !familyName && legacyFullName) {
     const split = splitFullName(legacyFullName);
@@ -135,33 +146,35 @@ export function normalizePersonalInfo(
     familyName = split.lastName;
   }
 
-  const address = raw.address?.trim() ?? raw.location?.trim() ?? "";
-  const postCode = raw.postCode?.trim() ?? "";
-  const city = raw.city?.trim() ?? "";
-  const legacyLocation = raw.location?.trim() ?? "";
+  const address = shouldTrim
+    ? (raw.address?.trim() ?? raw.location?.trim() ?? "")
+    : (raw.address ?? raw.location ?? "");
+  const postCode = tx(raw.postCode);
+  const city = tx(raw.city);
+  const legacyLocation = tx(raw.location);
 
   const personal: PersonalInfo = {
     photoUrl: raw.photoUrl,
     givenName,
     familyName,
     fullName: legacyFullName,
-    title: raw.title?.trim() ?? "",
+    title: tx(raw.title),
     useAsHeadline: raw.useAsHeadline ?? true,
-    email: raw.email?.trim() ?? "",
-    phone: raw.phone?.trim() ?? "",
+    email: tx(raw.email),
+    phone: tx(raw.phone),
     address,
     postCode,
     city,
     location: legacyLocation,
-    driversLicense: raw.driversLicense?.trim() ?? "",
-    linkedin: raw.linkedin?.trim() ?? "",
-    portfolio: raw.portfolio?.trim() ?? "",
+    driversLicense: tx(raw.driversLicense),
+    linkedin: tx(raw.linkedin),
+    portfolio: tx(raw.portfolio),
     socialLinks: raw.socialLinks ?? [],
-    dateOfBirth: raw.dateOfBirth?.trim() ?? "",
-    placeOfBirth: raw.placeOfBirth?.trim() ?? "",
-    gender: raw.gender?.trim() ?? "",
-    nationality: raw.nationality?.trim() ?? "",
-    civilStatus: raw.civilStatus?.trim() ?? "",
+    dateOfBirth: tx(raw.dateOfBirth),
+    placeOfBirth: tx(raw.placeOfBirth),
+    gender: tx(raw.gender),
+    nationality: tx(raw.nationality),
+    civilStatus: tx(raw.civilStatus),
     customFields: Array.isArray(raw.customFields)
       ? raw.customFields.filter(
           (field): field is PersonalCustomField =>

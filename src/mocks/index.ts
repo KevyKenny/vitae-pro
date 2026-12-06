@@ -27,9 +27,6 @@ export {
   mockCountries,
   mockLanguages,
   mockCareerLevels,
-  mockCareerGoals,
-  mockExperienceLevels,
-  mockAiPreferences,
   mockEmploymentStatuses,
 } from "./onboarding";
 export {
